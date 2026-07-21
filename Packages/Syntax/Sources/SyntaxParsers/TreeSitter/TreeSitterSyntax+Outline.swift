@@ -138,6 +138,8 @@ extension TreeSitterSyntax {
                 SwiftOutlineFormatter.self
             case .typeScript:
                 TypeScriptOutlineFormatter.self
+            case .typst:
+                TypstOutlineFormatter.self
             default:
                 DefaultOutlineFormatter.self
         }

@@ -46,6 +46,9 @@ let package = Package(
         .package(url: "https://github.com/DerekStride/tree-sitter-sql", branch: "gh-pages"),
         .package(url: "https://github.com/alex-pinkus/tree-sitter-swift", branch: "with-generated-files"),
         .package(url: "https://github.com/tree-sitter/tree-sitter-typescript", from: Version(0, 23, 2)),
+        // Fork of uben0/tree-sitter-typst (MIT) with a SwiftPM manifest that
+        // compiles the external scanner; see the `swiftpm` branch.
+        .package(url: "https://github.com/jo95017/tree-sitter-typst", branch: "swiftpm"),
     ],
     targets: [
         .target(
@@ -87,6 +90,7 @@ let package = Package(
                 .product(name: "TreeSitterSql", package: "tree-sitter-sql"),
                 .product(name: "TreeSitterSwift", package: "tree-sitter-swift"),
                 .product(name: "TreeSitterTypeScript", package: "tree-sitter-typescript"),
+                .product(name: "TreeSitterTypst", package: "tree-sitter-typst"),
             ],
             resources: [.copy("Queries")]
         ),

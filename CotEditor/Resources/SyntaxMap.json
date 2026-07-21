@@ -499,6 +499,11 @@
       "cts"
     ]
   },
+  "Typst" : {
+    "extensions" : [
+      "typ"
+    ]
+  },
   "VHDL" : {
     "extensions" : [
       "vhd"

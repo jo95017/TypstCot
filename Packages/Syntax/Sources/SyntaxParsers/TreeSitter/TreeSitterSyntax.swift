@@ -48,6 +48,7 @@ import TreeSitterScala
 import TreeSitterSql
 import TreeSitterSwift
 import TreeSitterTypeScript
+import TreeSitterTypst
 
 public enum TreeSitterSyntax: String, CaseIterable, Sendable {
     
@@ -73,7 +74,8 @@ public enum TreeSitterSyntax: String, CaseIterable, Sendable {
     case sql = "SQL"
     case swift = "Swift"
     case typeScript = "TypeScript"
-    
+    case typst = "Typst"
+
     var name: String  { self.rawValue }
     
     
@@ -124,6 +126,7 @@ public enum TreeSitterSyntax: String, CaseIterable, Sendable {
             case .sql: unsafe tree_sitter_sql()
             case .swift: unsafe tree_sitter_swift()
             case .typeScript: unsafe tree_sitter_typescript()
+            case .typst: unsafe tree_sitter_typst()
         }
     }
 }

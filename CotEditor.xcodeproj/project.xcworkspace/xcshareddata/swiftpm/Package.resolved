@@ -1,5 +1,5 @@
 {
-  "originHash" : "ac91e8174c24c623e1b2db908361de783d891bec7f036176e81c8f122e0cab1a",
+  "originHash" : "1ce64b8ee3b5470600d36abc8b99e65be31d0e6726ab18b6dd80d5a9867a8f90",
   "pins" : [
     {
       "identity" : "sparkle",
@@ -251,6 +251,15 @@
       "state" : {
         "revision" : "f975a621f4e7f532fe322e13c4f79495e0a7b2e7",
         "version" : "0.23.2"
+      }
+    },
+    {
+      "identity" : "tree-sitter-typst",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jo95017/tree-sitter-typst",
+      "state" : {
+        "branch" : "swiftpm",
+        "revision" : "7b4f708521236bf01654e6ee4dc0aa37f7aaffa7"
       }
     },
     {

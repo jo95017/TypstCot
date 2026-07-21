@@ -86,6 +86,7 @@ struct TreeSitterSampleHighlightTests {
             case .sql: "test.sql"
             case .swift: "test.swift"
             case .typeScript: "test.ts"
+            case .typst: "test.typ"
         }
     }
 }

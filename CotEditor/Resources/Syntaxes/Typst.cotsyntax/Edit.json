@@ -1,0 +1,51 @@
+{
+  "comment" : {
+    "blocks" : [
+      {
+        "begin" : "/*",
+        "end" : "*/",
+        "isNestable" : true
+      }
+    ],
+    "inlines" : [
+      {
+        "begin" : "//"
+      }
+    ]
+  },
+  "indentation" : {
+    "blockDelimiters" : [
+      {
+        "begin" : "{",
+        "end" : "}"
+      },
+      {
+        "begin" : "[",
+        "end" : "]"
+      },
+      {
+        "begin" : "(",
+        "end" : ")"
+      }
+    ]
+  },
+  "stringDelimiters" : [
+    {
+      "begin" : "```",
+      "description" : "Raw block",
+      "end" : "```",
+      "isMultiline" : true
+    },
+    {
+      "begin" : "`",
+      "description" : "Raw text",
+      "end" : "`"
+    },
+    {
+      "begin" : "\"",
+      "description" : "String literal",
+      "end" : "\"",
+      "escapeCharacter" : "\\"
+    }
+  ]
+}
