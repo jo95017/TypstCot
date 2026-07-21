@@ -1,13 +1,58 @@
-# CotEditor
+# TypstCot
+
+TypstCot is a fork of Coteditor which exists solely because "Please note that pull requests for new tree-sitter-based syntaxes are not accepted because of the maintenance cost" and because they regard Typst as not "widely used enough". Other than support for Typst it follows Coteditor completely.
 
 CotEditor is a lightweight plain text editor designed for macOS. The project aims to provide a general plain text editor for everyone with an intuitive macOS-native user interface.
 
-- __Requirement__: macOS Sequoia 15 or later
+- __Requirement__: macOS Tahoe 26 or later
 - __Web Site__: <https://coteditor.com>
 - __Mac App Store__: <https://apps.apple.com/app/coteditor/id1024640650>
 - __Languages__: English, Bulgarian, Simplified Chinese, Traditional Chinese, Chinese (Hong Kong), Czech, Dutch, English (UK), French, German, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, and Turkish
 
 ![screenshot](screenshot@2x.png)
+
+
+## Typst Support
+
+This fork adds first-class support for [Typst](https://typst.app) (`.typ`), the
+markup-based typesetting language, matching the quality of CotEditor's other
+Tree-sitter languages:
+
+- __Parser-based syntax highlighting__ via a Tree-sitter grammar, so markup and
+  code are told apart correctly — bare keywords (`else`, `in`, `for`), variables,
+  function calls, math, references and labels are all highlighted, which a
+  regex-only syntax cannot do for a markup/code hybrid like Typst.
+- __Heading outline__ in the navigation bar (levels 1–6).
+- __Automatic detection__ of `.typ` files, plus comment/string/raw-block
+  awareness, autocompletion, and brace/bracket indentation.
+
+### How it works
+
+- Highlighting and the outline come from the Tree-sitter grammar
+  [`jo95017/tree-sitter-typst`](https://github.com/jo95017/tree-sitter-typst)
+  (branch `swiftpm`) — a fork of [uben0/tree-sitter-typst](https://github.com/uben0/tree-sitter-typst)
+  with a SwiftPM manifest that compiles the grammar's external scanner. It is
+  wired in through `Packages/Syntax` (the `TreeSitterSyntax` enum, the queries in
+  `Packages/Syntax/Sources/SyntaxParsers/Queries/Typst/`, and `TypstOutlineFormatter`).
+- File mapping, comments, completion, and indentation come from the bundled
+  `CotEditor/Resources/Syntaxes/Typst.cotsyntax`.
+
+### Building this fork
+
+This branch is based on CotEditor **7.0.7** so it opens and builds with a current
+release Xcode. (CotEditor's `main` uses a newer Xcode project format; track it
+only if your Xcode is new enough.) Use the __ad-hoc build mode__ described under
+[How to Build](#how-to-build) below so signing/entitlements don't get in the way
+of a local run. The Tree-sitter grammar is fetched automatically as a Swift
+package dependency.
+
+### Credits and licensing
+
+- The Tree-sitter grammar is derived from
+  [uben0/tree-sitter-typst](https://github.com/uben0/tree-sitter-typst), licensed
+  __MIT__.
+- Everything else follows CotEditor and its __Apache License, Version 2.0__
+  (see [License](#license) below).
 
 
 ## Design Philosophy
@@ -42,8 +87,8 @@ CotEditor is a purely macOS native application written in Swift. It adheres to C
 
 ### Development Environment
 
-- macOS Tahoe 26
-- Xcode 26.5
+- macOS 27 Beta
+- Xcode 27 Beta
 - Sandbox and hardened runtime enabled
 
 
