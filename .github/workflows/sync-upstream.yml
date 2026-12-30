@@ -113,6 +113,7 @@ jobs:
     if: failure()
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       issues: write
     steps:
       - name: Open an issue
@@ -122,6 +123,14 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          # A job that GitHub found no machine for counts as cancelled. Nothing is wrong with
+          # the merge then, and the next daily run tries again.
+          failed="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" --paginate \
+            --jq '.jobs[] | select(.conclusion == "failure") | .name')"
+          if [[ -z "$failed" && "$PUSHED" != success ]]; then
+            echo "No job failed; GitHub had no machine available. Trying again at the next run."
+            exit 0
+          fi
           if [[ "$PUSHED" == success ]]; then
             title="Could not prepare a release for CotEditor $TAG"
             body="CotEditor $TAG was merged, but the draft release failed. After fixing it, run the \"Draft release\" workflow."

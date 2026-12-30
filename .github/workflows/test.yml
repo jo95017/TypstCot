@@ -16,14 +16,10 @@ permissions:
   contents: read
 
 jobs:
+  # One job, not one per target: GitHub is often short of Xcode 27 machines.
   test:
-    name: ${{ matrix.target }}
     runs-on: xcode-27
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [EditorCore, MacUI, Syntax, App]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,16 +36,19 @@ jobs:
           xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
-      - name: Test package
-        if: matrix.target != 'App'
-        env:
-          PACKAGE: Packages/${{ matrix.target }}
+      - name: Test packages
         run: |
-          # Without the app's pins, SwiftPM picks newer grammars than the release was tested with.
-          cp CotEditor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved "$PACKAGE/"
-          swift test --package-path "$PACKAGE"
+          failed=
+          for package in Packages/*/; do
+            echo "::group::$package"
+            # Without the app's pins, SwiftPM picks newer grammars than the release was tested with.
+            cp CotEditor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved "$package"
+            swift test --package-path "$package" || failed="$failed $package"
+            echo "::endgroup::"
+          done
+          [[ -z "$failed" ]] || { echo "::error::Tests failed in:$failed"; exit 1; }
       - name: Test app
-        if: matrix.target == 'App'
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild test -project CotEditor.xcodeproj -scheme CotEditor -testPlan Tests -only-testing:Tests \
             -destination 'platform=macOS,arch=arm64' -skipPackagePluginValidation -skipMacroValidation \
