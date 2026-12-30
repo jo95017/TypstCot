@@ -23,6 +23,7 @@ jobs:
     outputs:
       tag: ${{ steps.find.outputs.tag }}
       needed: ${{ steps.find.outputs.needed }}
+      sha: ${{ steps.merge.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,6 +51,7 @@ jobs:
           fi
           echo "needed=true" >> "$GITHUB_OUTPUT"
       - name: Merge it
+        id: merge
         if: steps.find.outputs.needed
         env:
           TAG: ${{ steps.find.outputs.tag }}
@@ -59,6 +61,7 @@ jobs:
           git switch -c sync
           TypstCot/merge-upstream.sh "$TAG"
           git bundle create merge.bundle origin/main..sync
+          echo "sha=$(git rev-parse sync)" >> "$GITHUB_OUTPUT"
       - if: steps.find.outputs.needed
         uses: actions/upload-artifact@v7
         with:
@@ -73,28 +76,37 @@ jobs:
     with:
       merged: true
 
-  # The only job that holds the write key. It runs nothing from the merged code.
+  # The only job that holds the write key. It runs nothing from the merged code, and
+  # pushes only the commit made by the merge job: a test could replace the artifact.
   push:
     needs: [merge, test]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: merge
+          path: ${{ runner.temp }}/merge
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
           ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: merge
-      - run: |
-          git fetch merge.bundle sync
-          git push origin FETCH_HEAD:refs/heads/main
+      - env:
+          SHA: ${{ needs.merge.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch "$RUNNER_TEMP/merge/merge.bundle" sync
+          [[ -n "$SHA" && "$(git rev-parse FETCH_HEAD)" == "$SHA" ]] || { echo "Not the tested merge." >&2; exit 1; }
+          git diff --quiet origin/main "$SHA" -- .github TypstCot || { echo "The merge changes this fork's automation." >&2; exit 1; }
+          git push origin "$SHA:refs/heads/main"
 
   release:
-    needs: push
+    needs: [merge, push]
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
+    with:
+      sha: ${{ needs.merge.outputs.sha }}
 
   report:
     needs: [merge, test, push, release]

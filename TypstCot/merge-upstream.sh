@@ -21,7 +21,7 @@ git checkout HEAD -- .github
 
 # The version pins conflict every time: take upstream's, plus the Typst grammar.
 pins="CotEditor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
-python3 - "$pins" "$tag" <<'PY'
+python3 -I - "$pins" "$tag" <<'PY'
 import json, subprocess, sys
 
 path, tag = sys.argv[1:]

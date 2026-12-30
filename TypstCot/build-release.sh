@@ -20,7 +20,7 @@ xcodebuild build -quiet -project CotEditor.xcodeproj -scheme CotEditor -configur
 
 mkdir -p "$stage"
 ditto "${DERIVED_DATA:-$work/derived}/Build/Products/Release/CotEditor.app" "$app"
-python3 TypstCot/rename-app.py "$app"
+python3 -I TypstCot/rename-app.py "$app"
 
 # Renaming invalidates the outer signature only; nested code is untouched.
 codesign --force --sign - --entitlements CotEditor/CotEditor-AdHoc.entitlements "$app"
