@@ -36,22 +36,5 @@ jobs:
           xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
-      - name: Test packages
-        run: |
-          failed=
-          for package in Packages/*/; do
-            echo "::group::$package"
-            # Without the app's pins, SwiftPM picks newer grammars than the release was tested with.
-            cp CotEditor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved "$package"
-            swift test --package-path "$package" || failed="$failed $package"
-            echo "::endgroup::"
-          done
-          [[ -z "$failed" ]] || { echo "::error::Tests failed in:$failed"; exit 1; }
-      - name: Test app
-        if: ${{ !cancelled() }}
-        run: |
-          xcodebuild test -project CotEditor.xcodeproj -scheme CotEditor -testPlan Tests -only-testing:Tests \
-            -destination 'platform=macOS,arch=arm64' -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-            'CODE_SIGN_ENTITLEMENTS=$(ENTITLEMENTS_$(PRODUCT_NAME:c99extidentifier))' \
-            ENTITLEMENTS_CotEditor=CotEditor/CotEditor-AdHoc.entitlements
+      - run: python3 TypstCot/test_scripts.py
+      - run: TypstCot/run-tests.sh

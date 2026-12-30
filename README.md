@@ -87,6 +87,10 @@ package dependency.
 - Releases are signed and notarised, so macOS opens them without a warning.
 - `TypstCot/build-release.sh <folder>` makes the same build locally, unsigned. It is named
   TypstCot, with its own app ID and settings, so it can sit alongside CotEditor.
+- `TypstCot/release-from-mac.sh` does the whole update and draft release on a Mac,
+  for when GitHub has no machine with the right Xcode free. It asks before it
+  pushes or creates anything.
+- `python3 TypstCot/test_scripts.py` tests these scripts.
 
 ### Known limits
 
