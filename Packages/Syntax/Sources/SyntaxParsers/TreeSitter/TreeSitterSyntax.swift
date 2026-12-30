@@ -10,6 +10,7 @@
 //  ---------------------------------------------------------------------------
 //
 //  © 2026 1024jp
+//  Modified by jo95017 in 2026 for TypstCot: added Typst.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.

@@ -1,5 +1,8 @@
 # Security Policy
 
+> [!NOTE]
+> This is CotEditor's own document, kept for reference. TypstCot is an unofficial fork: report a vulnerability to CotEditor only if it also affects the official CotEditor, not if it comes from the Typst support added here.
+
 ## Supported Versions
 
 Security fixes are provided for the latest stable release of CotEditor.

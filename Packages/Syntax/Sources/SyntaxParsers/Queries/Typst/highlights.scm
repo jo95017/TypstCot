@@ -2,10 +2,10 @@
 ;  highlights.scm
 ;  for Typst
 ;
-;  CotEditor
-;  https://coteditor.com
+;  TypstCot (unofficial fork of CotEditor)
+;  https://github.com/jo95017/TypstCot
 ;
-;  © 2026 1024jp
+;  © 2026 jo95017
 ;
 ;  Capture names are CotEditor SyntaxType values; only the part before the first
 ;  `.` is used and later patterns override earlier ones on the same node, so the

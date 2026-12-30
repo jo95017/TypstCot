@@ -2,14 +2,14 @@
 //  TreeSitterTypstOutlineTests.swift
 //  SyntaxParsersTests
 //
-//  CotEditor
-//  https://coteditor.com
+//  TypstCot (unofficial fork of CotEditor)
+//  https://github.com/jo95017/TypstCot
 //
-//  Created by 1024jp on 2026-07-18.
+//  Created by jo95017 on 2026-07-18.
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2026 1024jp
+//  © 2026 jo95017
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.

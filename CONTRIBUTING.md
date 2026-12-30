@@ -1,5 +1,8 @@
 # Contributing Guidelines
 
+> [!NOTE]
+> This is CotEditor's own document, kept for reference. TypstCot is an unofficial fork: please don't report problems with its Typst support to CotEditor, and confirm any other problem in the official CotEditor first.
+
 ## General Feedback
 
 Create a new issue on our [Issues page](https://github.com/coteditor/CotEditor/issues). We welcome feedback in either English (preferred) or Japanese.

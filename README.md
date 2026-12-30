@@ -1,6 +1,18 @@
 # TypstCot
 
-TypstCot is a fork of Coteditor which exists solely because "Please note that pull requests for new tree-sitter-based syntaxes are not accepted because of the maintenance cost" and because they regard Typst as not "widely used enough". Other than support for Typst it follows Coteditor completely.
+TypstCot is an unofficial fork of [CotEditor](https://github.com/coteditor/CotEditor) that adds support for [Typst](https://typst.app). It is not affiliated with or endorsed by the CotEditor project. Apart from the Typst support, it follows CotEditor's releases.
+
+CotEditor is the work of 1024jp and its contributors, and all credit for the editor belongs to them. If you don't need Typst, please use [the original](https://coteditor.com).
+
+The fork exists because CotEditor [does not accept new tree-sitter-based syntaxes](https://github.com/coteditor/CotEditor/blob/main/CONTRIBUTING.md#adding-a-new-built-in-syntax), owing to their maintenance cost, and its maintainer considers it [too early to build in Typst](https://github.com/coteditor/CotEditor/issues/2146). That is their decision to make, so please don't ask them to support this fork.
+
+- __Problems with Typst support, or with this fork__: please don't report them to CotEditor.
+- __Problems with anything else__: check that they also occur in the official CotEditor, then follow its [contributing guidelines](CONTRIBUTING.md).
+
+The rest of this README, apart from the Typst section, is CotEditor's own.
+
+
+## About CotEditor
 
 CotEditor is a lightweight plain text editor designed for macOS. The project aims to provide a general plain text editor for everyone with an intuitive macOS-native user interface.
 
@@ -70,8 +82,17 @@ package dependency.
 - The Tree-sitter grammar is derived from
   [uben0/tree-sitter-typst](https://github.com/uben0/tree-sitter-typst), licensed
   __MIT__.
-- Everything else follows CotEditor and its __Apache License, Version 2.0__
-  (see [License](#license) below).
+- The Typst additions are © 2026 jo95017, under the same __Apache License,
+  Version 2.0__ as CotEditor's source code (see [License](#license) below).
+- Changes to CotEditor's own files: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `Package.resolved`, `CotEditor/Resources/SyntaxMap.json` and, in
+  `Packages/Syntax`, `Package.swift`, `TreeSitterSyntax.swift`,
+  `TreeSitterSyntax+Outline.swift` and `TreeSitterSampleHighlightTests.swift`.
+- CotEditor's image resources are unchanged and remain under their own
+  non-commercial, no-derivatives licence.
+- A build of this fork still carries CotEditor's name and icon. The Apache
+  License does not grant rights to the name, so please don't distribute builds
+  as if they were the official app.
 
 
 ## Design Philosophy

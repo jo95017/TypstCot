@@ -1,5 +1,7 @@
 // swift-tools-version: 6.4
 
+// Modified by jo95017 in 2026 for TypstCot: added the Typst grammar.
+
 import PackageDescription
 
 let package = Package(

@@ -2,10 +2,10 @@
 ;  outline.scm
 ;  for Typst
 ;
-;  CotEditor
-;  https://coteditor.com
+;  TypstCot (unofficial fork of CotEditor)
+;  https://github.com/jo95017/TypstCot
 ;
-;  © 2026 1024jp
+;  © 2026 jo95017
 ;
 ;  Heading markers are stripped by TypstOutlineFormatter; the capture is the whole
 ;  heading node so inline markup in the title is preserved. Headings are the
