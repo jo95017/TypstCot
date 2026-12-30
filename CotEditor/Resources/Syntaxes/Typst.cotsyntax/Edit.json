@@ -31,10 +31,10 @@
   },
   "stringDelimiters" : [
     {
-      "begin" : "```",
-      "description" : "Raw block",
-      "end" : "```",
-      "isMultiline" : true
+      "begin" : "\"",
+      "description" : "String literal",
+      "end" : "\"",
+      "escapeCharacter" : "\\"
     },
     {
       "begin" : "`",
@@ -42,10 +42,10 @@
       "end" : "`"
     },
     {
-      "begin" : "\"",
-      "description" : "String literal",
-      "end" : "\"",
-      "escapeCharacter" : "\\"
+      "begin" : "```",
+      "description" : "Raw block",
+      "end" : "```",
+      "isMultiline" : true
     }
   ]
 }
