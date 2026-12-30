@@ -42,7 +42,7 @@ extension EditorTextView {
             let context = self.string.moveLineUp(in: ranges)
         else { return NSSound.beep() }
         
-        self.edit(with: context, actionName: String(localized: "Move Line", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Move Line", table: "MainMenu", comment: "verb; undo action name"))
         self.scrollRangeToVisible(self.selectedRange)
     }
     
@@ -55,7 +55,7 @@ extension EditorTextView {
             let context = self.string.moveLineDown(in: ranges)
         else { return NSSound.beep() }
         
-        self.edit(with: context, actionName: String(localized: "Move Line", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Move Line", table: "MainMenu", comment: "verb; undo action name"))
         self.scrollRangeToVisible(self.selectedRange)
     }
     
@@ -71,7 +71,7 @@ extension EditorTextView {
         self.isApprovedTextChange = true
         defer { self.isApprovedTextChange = false }
         
-        self.edit(with: context, actionName: String(localized: "Sort Lines", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Sort Lines", table: "MainMenu", comment: "verb; undo action name"))
     }
     
     
@@ -86,7 +86,7 @@ extension EditorTextView {
         self.isApprovedTextChange = true
         defer { self.isApprovedTextChange = false }
         
-        self.edit(with: context, actionName: String(localized: "Reverse Lines", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Reverse Lines", table: "MainMenu", comment: "verb; undo action name"))
     }
     
     
@@ -101,7 +101,7 @@ extension EditorTextView {
         self.isApprovedTextChange = true
         defer { self.isApprovedTextChange = false }
         
-        self.edit(with: context, actionName: String(localized: "Shuffle Lines", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Shuffle Lines", table: "MainMenu", comment: "verb; undo action name"))
     }
     
     
@@ -115,7 +115,7 @@ extension EditorTextView {
         
         guard let context = self.string.deleteDuplicateLine(in: ranges) else { return }
         
-        self.edit(with: context, actionName: String(localized: "Delete Duplicate Lines", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Delete Duplicate Lines", table: "MainMenu", comment: "verb; undo action name"))
     }
     
     
@@ -126,7 +126,7 @@ extension EditorTextView {
         
         guard let context = self.string.duplicateLine(in: selectedRanges, lineEnding: self.lineEnding.rawValue) else { return }
         
-        self.edit(with: context, actionName: String(localized: "Duplicate Line", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Duplicate Line", table: "MainMenu", comment: "verb; undo action name"))
     }
     
     
@@ -137,7 +137,7 @@ extension EditorTextView {
         
         guard let context = self.string.deleteLine(in: selectedRanges) else { return }
         
-        self.edit(with: context, actionName: String(localized: "Delete Line", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Delete Line", table: "MainMenu", comment: "verb; undo action name"))
     }
     
     
@@ -152,7 +152,7 @@ extension EditorTextView {
             self.string.joinLines(after: selectedRanges)
         }
         
-        self.edit(with: context, actionName: String(localized: "Join Lines", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Join Lines", table: "MainMenu", comment: "verb; undo action name"))
     }
     
     
@@ -176,13 +176,12 @@ extension EditorTextView {
         let sampleLine = String(self.string[lineRange])
         let fontName = self.font?.fontName
         
-        let view = PatternSortView(sampleLine: sampleLine, sampleFontName: fontName) { [weak self] pattern, options in
-            self?.sortLines(pattern: pattern, options: options)
+        self.window?.beginSheet {
+            PatternSortView(sampleLine: sampleLine, sampleFontName: fontName) { [weak self] pattern, options in
+                self?.sortLines(pattern: pattern, options: options)
+            }
+            .scenePadding()
         }
-        let viewController = NSHostingController(rootView: view)
-        viewController.rootView.dismiss = { [weak viewController] in viewController?.dismiss(nil) }
-        
-        self.viewControllerForSheet?.presentAsSheet(viewController)
     }
     
     
@@ -204,15 +203,19 @@ extension EditorTextView {
         guard !lineRange.isEmpty else { return }
         
         let lineString = string.substring(with: lineRange)
+        let includesTrailingLineEnding = lineString.last?.isNewline == true
         let newString = pattern.sort(lineString, options: options, baseLineEnding: self.lineEnding.string)
-        let length = (newString as NSString).lineContentsRange(for: newString.range).length
+        // -> select the whole string without the trailing line ending, as the last line can be an empty line moved from another position
+        let length = includesTrailingLineEnding
+            ? (newString as NSString).lineContentsRange(for: newString.range).length
+            : newString.length
         let selectedRange = NSRange(location: lineRange.location, length: length)
         
         self.isApprovedTextChange = true
         defer { self.isApprovedTextChange = false }
         
         self.replace(with: newString, range: lineRange, selectedRange: selectedRange,
-                     actionName: String(localized: "Sort Lines", table: "MainMenu"))
+                     actionName: String(localized: "Sort Lines", table: "MainMenu", comment: "verb; undo action name"))
     }
 }
 
@@ -229,6 +232,6 @@ extension EditorTextView {
         
         guard let context = self.string.trimTrailingWhitespace(ignoringEmptyLines: ignoringEmptyLines, keepingEditingPoint: keepingEditingPoint, in: editingRanges) else { return }
         
-        self.edit(with: context, actionName: String(localized: "Trim Trailing Whitespace", table: "MainMenu"))
+        self.edit(with: context, actionName: String(localized: "Trim Trailing Whitespace", table: "MainMenu", comment: "verb; undo action name"))
     }
 }

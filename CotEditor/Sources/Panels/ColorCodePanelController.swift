@@ -30,6 +30,9 @@ import Defaults
 
 @objc protocol ColorCodeReceiver: AnyObject {
     
+    /// Inserts the color code into the receiver.
+    ///
+    /// - Parameter colorCode: The color code to insert.
     @MainActor func insertColorCode(_ colorCode: String)
 }
 
@@ -73,7 +76,16 @@ import Defaults
         panel.showsAlpha = true
         panel.delegate = self
         
-        let accessory = ColorCodePanelAccessory(colorCode: colorCode, panel: panel)
+        var initialColorCode = ""
+        var type: ColorCodeType?
+        if let colorCode, let color = NSColor(colorCode: colorCode, type: &type), let type {
+            initialColorCode = colorCode
+            UserDefaults.standard[.colorCodeType] = type.rawValue
+            panel.color = color
+        }
+        
+        let accessory = ColorCodePanelAccessory(colorCode: initialColorCode, panel: panel)
+            .padding((ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27) ? .top : .all, 10)
         let view = NSHostingView(rootView: accessory)
         view.translatesAutoresizingMaskIntoConstraints = false
         panel.accessoryView = view
@@ -97,38 +109,25 @@ import Defaults
 
 private struct ColorCodePanelAccessory: View {
     
-    @State private var colorCode: String = ""
-    @AppStorage(.colorCodeType) private var type: Int
+    @State var colorCode: String
+    var panel: NSColorPanel
     
-    private var panel: NSColorPanel
+    @AppStorage(.colorCodeType) private var type: Int
     
     
     // MARK: View
     
-    init(colorCode: String?, panel: NSColorPanel) {
-        
-        self.panel = panel
-        
-        var type: ColorCodeType?
-        if let colorCode, let color = NSColor(colorCode: colorCode, type: &type), let type {
-            self.colorCode = colorCode
-            self.type = type.rawValue
-            panel.color = color
-        }
-    }
-    
-    
     var body: some View {
         
         VStack {
-            TextField(String(localized: "Color Code", table: "ColorCode", comment: "placeholder"), text: $colorCode)
+            TextField(.init("Color Code", table: "ColorCode", comment: "noun; placeholder"), text: $colorCode)
                 .font(.system(size: 14, design: .monospaced))
                 .multilineTextAlignment(.center)
                 .onSubmit {
-                    self.apply(colorCode: self.colorCode)
+                    self.apply()
                 }
             
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Picker(selection: $type) {
                     Section {
                         ForEach(ColorCodeType.hexTypes, id: \.self) { type in
@@ -143,17 +142,20 @@ private struct ColorCodePanelAccessory: View {
                 } label: {
                     EmptyView()
                 }
-                .onChange(of: self.type) { _, newValue in
-                    self.apply(type: newValue)
+                .onChange(of: self.type) {
+                    self.updateColorCode(for: self.panel.color)
                 }
-                .labelsHidden()
+                .labelsVisibility(.hidden)
+                .buttonSizing(.flexible)
                 
-                Button(String(localized: "Insert", table: "ColorCode", comment: "button label"), action: self.submit)
+                Button(.init("Action.insert.label", defaultValue: "Insert"), action: self.submit)
                     .keyboardShortcut(.defaultAction)
-            }.controlSize(.small)
+            }
+            .controlSize(.small)
         }
-        .onReceive(self.panel.publisher(for: \.color), perform: self.apply(color:))
-        .padding(EdgeInsets(top: 8, leading: 10, bottom: 16, trailing: 10))
+        .onReceive(self.panel.publisher(for: \.color)) { color in
+            guard self.updateColorCode(for: color) else { return assertionFailure() }
+        }
     }
     
     
@@ -163,22 +165,20 @@ private struct ColorCodePanelAccessory: View {
     private func submit() {
         
         guard
-            self.apply(colorCode: self.colorCode),
+            self.apply(),
             NSApp.sendAction(#selector((any ColorCodeReceiver).insertColorCode), to: nil, from: self.colorCode)
         else { return NSSound.beep() }
     }
     
     
-    /// Sets the color representing the given code to the color panel and selects the corresponding color code type.
+    /// Sets the color representing the color code to the color panel and selects the corresponding color code type.
     ///
-    /// - Parameters:
-    ///   - colorCode: The color code of the color to set.
     /// - Returns: `true` if the given code represents a color; otherwise, `false`.
-    @discardableResult private func apply(colorCode: String) -> Bool {
+    @discardableResult private func apply() -> Bool {
         
         var type: ColorCodeType?
         guard
-            let color = NSColor(colorCode: colorCode, type: &type),
+            let color = NSColor(colorCode: self.colorCode, type: &type),
             let type
         else { return false }
         
@@ -189,49 +189,15 @@ private struct ColorCodePanelAccessory: View {
     }
     
     
-    /// Converts the color code to the specified code type.
+    /// Updates the color code in the selected type, falling back to hexadecimal if no CSS keyword matches.
     ///
-    /// - Parameter rawValue: The rawValue of ColorCodeType.
-    private func apply(type rawValue: Int) {
+    /// - Parameter color: The color to represent.
+    /// - Returns: `true` if the color code was updated; otherwise, `false`.
+    @discardableResult private func updateColorCode(for color: NSColor) -> Bool {
         
-        guard
-            var type = ColorCodeType(rawValue: rawValue),
-            let color = self.panel.color.usingColorSpace(.genericRGB),
-            let colorCode = self.colorCode(for: color, type: &type)
-        else { return }
-        
-        if self.type != type.rawValue {
-            self.type = type.rawValue
-        }
-        self.colorCode = colorCode
-    }
-    
-    
-    /// Updates color code for new color.
-    ///
-    /// - Parameter color: The color.
-    private func apply(color: NSColor) {
+        guard let color = color.usingColorSpace(.genericRGB) else { return false }
         
         var type = ColorCodeType(rawValue: self.type) ?? .hex
-        let color = color.usingColorSpace(.genericRGB)
-        
-        guard let color, let colorCode = self.colorCode(for: color, type: &type) else { return assertionFailure() }
-        
-        if self.type != type.rawValue {
-            self.type = type.rawValue
-        }
-        self.colorCode = colorCode
-    }
-    
-    
-    /// Returns the color code for a color.
-    ///
-    /// - Parameters:
-    ///   - color: The color.
-    ///   - type: The color code type to use. When the value is `.cssKeyword`, it falls back to `.hex` if the color has no CSS keyword.
-    /// - Returns: The color code in the given type.
-    private func colorCode(for color: NSColor, type: inout ColorCodeType) -> String? {
-        
         var colorCode = color.colorCode(type: type)
         
         if colorCode == nil, type == .cssKeyword {
@@ -239,65 +205,73 @@ private struct ColorCodePanelAccessory: View {
             colorCode = color.colorCode(type: type)
         }
         
+        guard var colorCode else { return false }
+        
         // keep letter case
         if ColorCodeType.hexTypes.contains(type), self.colorCode.contains(where: \.isUppercase) {
-            colorCode = colorCode?.uppercased()
+            colorCode = colorCode.uppercased()
         }
         
-        return colorCode
+        if self.type != type.rawValue {
+            self.type = type.rawValue
+        }
+        self.colorCode = colorCode
+        
+        return true
     }
 }
 
 
 private extension ColorCodeType {
     
-    var label: String {
+    /// The localized name of the color code type.
+    var label: LocalizedStringResource {
         
         switch self {
             case .hex:
-                String(localized: "ColorCodeType.hex.label",
-                       defaultValue: "Hexadecimal",
-                       table: "ColorCode")
+                .init("ColorCodeType.hex.label",
+                      defaultValue: "Hexadecimal",
+                      table: "ColorCode")
             case .hexWithAlpha:
-                String(localized: "ColorCodeType.hexWithAlpha.label",
-                       defaultValue: "Hexadecimal with Alpha",
-                       table: "ColorCode")
+                .init("ColorCodeType.hexWithAlpha.label",
+                      defaultValue: "Hexadecimal with Alpha",
+                      table: "ColorCode")
             case .shortHex:
-                String(localized: "ColorCodeType.shortHex.label",
-                       defaultValue: "Hexadecimal (Short)",
-                       table: "ColorCode")
+                .init("ColorCodeType.shortHex.label",
+                      defaultValue: "Hexadecimal (Short)",
+                      table: "ColorCode")
             case .shortHexWithAlpha:
-                String(localized: "ColorCodeType.shortHexWithAlpha.label",
-                       defaultValue: "Hexadecimal with Alpha (Short)",
-                       table: "ColorCode")
+                .init("ColorCodeType.shortHexWithAlpha.label",
+                      defaultValue: "Hexadecimal with Alpha (Short)",
+                      table: "ColorCode")
             case .cssRGB:
-                String(localized: "ColorCodeType.cssRGB.label",
-                       defaultValue: "CSS RGB",
-                       table: "ColorCode")
+                .init("ColorCodeType.cssRGB.label",
+                      defaultValue: "CSS RGB",
+                      table: "ColorCode")
             case .cssRGBa:
-                String(localized: "ColorCodeType.cssRGBa.label",
-                       defaultValue: "CSS RGBa",
-                       table: "ColorCode")
+                .init("ColorCodeType.cssRGBa.label",
+                      defaultValue: "CSS RGBa",
+                      table: "ColorCode")
             case .cssHSL:
-                String(localized: "ColorCodeType.cssHSL.label",
-                       defaultValue: "CSS HSL",
-                       table: "ColorCode")
+                .init("ColorCodeType.cssHSL.label",
+                      defaultValue: "CSS HSL",
+                      table: "ColorCode")
             case .cssHSLa:
-                String(localized: "ColorCodeType.cssHSLa.label",
-                       defaultValue: "CSS HSLa",
-                       table: "ColorCode")
+                .init("ColorCodeType.cssHSLa.label",
+                      defaultValue: "CSS HSLa",
+                      table: "ColorCode")
             case .cssHWB:
-                String(localized: "ColorCodeType.cssHWB.label",
-                       defaultValue: "CSS HWB",
-                       table: "ColorCode")
+                .init("ColorCodeType.cssHWB.label",
+                      defaultValue: "CSS HWB",
+                      table: "ColorCode")
             case .cssHWBWithAlpha:
-                String(localized: "ColorCodeType.cssHWBWithAlpha.label",
-                       defaultValue: "CSS HWB with Alpha",
-                       table: "ColorCode")
+                .init("ColorCodeType.cssHWBWithAlpha.label",
+                      defaultValue: "CSS HWB with Alpha",
+                      table: "ColorCode")
             case .cssKeyword:
-                String(localized: "ColorCodeType.cssKeyword.label",
-                       defaultValue: "CSS Keyword",
-                       table: "ColorCode")
+                .init("ColorCodeType.cssKeyword.label",
+                      defaultValue: "CSS Keyword",
+                      table: "ColorCode")
         }
     }
 }
@@ -306,6 +280,10 @@ private extension ColorCodeType {
 // MARK: - Preview
 
 #Preview {
-    ColorCodePanelAccessory(colorCode: "#006699", panel: .shared)
+    let panel = NSColorPanel()
+    panel.color = NSColor(hex: 0x006699)!
+    
+    return ColorCodePanelAccessory(colorCode: "#006699", panel: panel)
         .frame(width: 240)
+        .scenePadding()
 }

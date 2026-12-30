@@ -30,7 +30,7 @@ struct WrappingHStack<Content: View>: View {
     var alignment: HorizontalAlignment = .leading
     var horizontalSpacing: Double = 4
     var verticalSpacing: Double = 4
-    @ViewBuilder var content: Content
+    @ContentBuilder var content: Content
     
     
     var body: some View {
@@ -156,7 +156,7 @@ private struct WrappingHStackLayout: Layout {
                 .background(.selection, in: .rect(cornerRadius: 3))
         }
     }
-    .border(.separator)
-    .padding()
+    .border(.quaternary)
+    .scenePadding()
     .frame(width: 180)
 }

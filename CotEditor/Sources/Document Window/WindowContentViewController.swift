@@ -26,6 +26,7 @@
 import AppKit
 import SwiftUI
 import Combine
+import ControlUI
 import Defaults
 
 final class WindowContentViewController: NSSplitViewController, NSToolbarItemValidation {
@@ -33,12 +34,12 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     // MARK: Public Properties
     
     var document: DataDocument?  { didSet { self.updateDocument() } }
-    var directoryDocument: DirectoryDocument?
-    
-    var documentViewController: DocumentViewController? { self.contentViewController.documentViewController }
+    var documentViewController: DocumentViewController?  { self.contentViewController.hostedViewController as? DocumentViewController }
     
     
     // MARK: Private Properties
+    
+    private let directoryDocument: DirectoryDocument?
     
     private var sidebarStateCache: Bool?
     private let statusBarModel: StatusBar.Model
@@ -66,6 +67,7 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
@@ -79,7 +81,7 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     
     override func loadView() {
         
-        self.view = HoleContentView()
+        self.view = HoleContentView<BidiScrollView>()
         self.view.frame.size = NSSize(width: 640, height: 720)
         
         self.splitView.translatesAutoresizingMaskIntoConstraints = false
@@ -92,41 +94,23 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
         super.viewDidLoad()
         
         if let directoryDocument {
-            let viewController = FileBrowserViewController(document: directoryDocument)
+            let viewController = SidebarViewController(document: directoryDocument)
             let sidebarViewItem = NSSplitViewItem(sidebarWithViewController: viewController)
+            sidebarViewItem.addTopAlignedAccessoryViewController(viewController.makeAccessoryViewController())
             self.addSplitViewItem(sidebarViewItem)
             self.sidebarViewItem = sidebarViewItem
         }
         
         let contentViewController = ContentViewController(document: self.document)
         self.contentViewItem = NSSplitViewItem(viewController: contentViewController)
-        if #available(macOS 26, *) {
-            let controller = NSSplitViewItemAccessoryViewController()
-            controller.view = NSHostingView(rootView: VStack(spacing: 0) {
-                Divider()
-                StatusBar(model: self.statusBarModel)
-            })
-            if #available(macOS 26.1, *) {  // FB18972484
-                controller.isHidden = !UserDefaults.standard[.showStatusBar]
-            }
-            controller.automaticallyAppliesContentInsets = false
-            self.contentViewItem.addBottomAlignedAccessoryViewController(controller)
-            
-            self.addSplitViewItem(self.contentViewItem)
-            
-            // need to set `isHidden` after setting view item (2025-09, macOS 26, fixed in macOS 26.1, FB18972484)
-            if #unavailable(macOS 26.1) {
-                controller.isHidden = !UserDefaults.standard[.showStatusBar]
-            }
-            
-        } else {
-            let controller = NSHostingController(rootView: StatusBar(model: self.statusBarModel))
-            let statusBarItem = NSSplitViewItem(viewController: controller)
-            statusBarItem.isCollapsed = !UserDefaults.standard[.showStatusBar]
-            self.contentViewController.splitViewItems.append(statusBarItem)
-            
-            self.addSplitViewItem(self.contentViewItem)
+        let statusBarController = NSSplitViewItemAccessoryViewController()
+        statusBarController.view = NSHostingView(rootView: StatusBar(model: self.statusBarModel))
+        statusBarController.isHidden = !UserDefaults.standard[.showStatusBar]
+        if #unavailable(macOS 27) {
+            statusBarController.automaticallyAppliesContentInsets = false
         }
+        self.contentViewItem.addBottomAlignedAccessoryViewController(statusBarController)
+        self.addSplitViewItem(self.contentViewItem)
         
         if self.directoryDocument != nil {
             contentViewController.view.setAccessibilityElement(true)
@@ -141,6 +125,10 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
         self.inspectorViewItem.isCollapsed = true
         self.inspectorViewItem.titlebarSeparatorStyle = .none
         self.addSplitViewItem(self.inspectorViewItem)
+        
+        // observe user defaults for status bar
+        self.defaultsObserver = UserDefaults.standard.publisher(for: .showStatusBar)
+            .sink { statusBarController.animator().isHidden = !$0 }
     }
     
     
@@ -148,20 +136,28 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
         
         super.viewWillAppear()
         
-        // -> Set the `autosaveName` first after the view is placed in the window.
-        //    Otherwise, the last state won’t be applied (2025-07, macOS 26).
-        // -> Need to set *both* identifier and autosaveName to make autosaving work.
-        let autosaveName = (self.directoryDocument == nil) ? "WindowContentSplitView" : "DirectoryWindowContentSplitView"
-        self.splitView.identifier = NSUserInterfaceItemIdentifier(autosaveName)
-        self.splitView.autosaveName = autosaveName
-        
-        // keep open sidebar at the beginning
-        self.sidebarViewItem?.isCollapsed = false
+        // set up only at the first appearance
+        if self.splitView.autosaveName == nil {
+            // -> Set the `autosaveName` first after the view is placed in the window.
+            //    Otherwise, the last state won’t be applied (2025-07, macOS 26).
+            // -> Need to set *both* identifier and autosaveName to make autosaving work.
+            let autosaveName = (self.directoryDocument == nil) ? "WindowContentSplitView" : "DirectoryWindowContentSplitView"
+            self.splitView.identifier = NSUserInterfaceItemIdentifier(autosaveName)
+            self.splitView.autosaveName = autosaveName
+            
+            // keep open sidebar at the beginning
+            self.sidebarViewItem?.isCollapsed = false
+            
+            // move focus to the editor
+            // -> The editor doesn’t automatically receive focus
+            //    when keyboard navigation is enabled in system settings. (2025-11, macOS 26)
+            self.focusEditor()
+        }
         
         // forcibly collapse sidebar while version browse
         self.versionBrowserObservers.forEach(NotificationCenter.default.removeObserver)
-        if self.sidebarViewItem != nil, let window = self.view.window {
-            self.versionBrowserObservers = [
+        self.versionBrowserObservers = if self.sidebarViewItem != nil, let window = self.view.window {
+            [
                 NotificationCenter.default.addObserver(forName: NSWindow.willEnterVersionBrowserNotification, object: window, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated {
                         guard
@@ -187,23 +183,7 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
                 },
             ]
         } else {
-            self.versionBrowserObservers.removeAll()
-        }
-        
-        // move focus to the editor
-        // -> The editor doesn’t automatically receive focus
-        //    when keyboard navigation is enabled in system settings. (2025-11, macOS 26)
-        self.focusEditor()
-        
-        // observe user defaults for status bar
-        if #available(macOS 26, *) {
-            let statusBarController = self.contentViewItem.bottomAlignedAccessoryViewControllers.first
-            self.defaultsObserver = UserDefaults.standard.publisher(for: .showStatusBar)
-                .sink { statusBarController?.animator().isHidden = !$0 }
-        } else {
-            let statusBarItem = self.contentViewController.splitViewItems.last
-            self.defaultsObserver = UserDefaults.standard.publisher(for: .showStatusBar)
-                .sink { statusBarItem?.animator().isCollapsed = !$0 }
+            []
         }
     }
     
@@ -219,9 +199,6 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
             self.sidebarViewItem?.isCollapsed = sidebarStateCache
             self.sidebarStateCache = nil
         }
-        
-        self.defaultsObserver?.cancel()
-        self.defaultsObserver = nil
     }
     
     
@@ -255,29 +232,28 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
         
         switch item.action {
-            case #selector(showFileBrowser):
-                (item as? NSMenuItem)?.state = (self.sidebarViewItem?.isCollapsed == false) ? .on : .off
-                (item as? NSMenuItem)?.toolTip = (self.sidebarViewItem == nil)
-                    ? String(localized: "The sidebar is only available when a folder is opened as a document.",
-                             table: "MainMenu", comment: "tooltip for the “Show Sidebar” menu item")
-                    : nil
-                return self.sidebarViewItem != nil
-                
             case #selector(toggleSidebar):
                 // The menu item is not validated when the responder has no sidebar (2025-03, macOS 15).
                 (item as? NSMenuItem)?.title = self.sidebarViewItem?.isCollapsed == false
-                    ? String(localized: "Hide Sidebar", table: "MainMenu")
-                    : String(localized: "Show Sidebar", table: "MainMenu")
-                (item as? NSMenuItem)?.toolTip = (self.sidebarViewItem == nil)
-                    ? String(localized: "The sidebar is only available when a folder is opened as a document.",
-                             table: "MainMenu", comment: "tooltip for the “Show Sidebar” menu item")
-                    : nil
+                    ? String(localized: "Hide Sidebar", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Sidebar", table: "MainMenu", comment: "verb; menu item")
+                (item as? NSMenuItem)?.toolTip = self.sidebarAvailabilityHint
+                return self.canToggleSidebar
+                
+            case #selector(showFileBrowser):
+                (item as? NSMenuItem)?.state = self.isSidebarShown(pane: .fileBrowser) ? .on : .off
+                (item as? NSMenuItem)?.toolTip = self.sidebarAvailabilityHint
+                return self.canToggleSidebar
+                
+            case #selector(showFolderFinder):
+                (item as? NSMenuItem)?.state = self.isSidebarShown(pane: .find) ? .on : .off
+                (item as? NSMenuItem)?.toolTip = self.sidebarAvailabilityHint
                 return self.canToggleSidebar
                 
             case #selector(toggleInspector):
                 (item as? NSMenuItem)?.title = self.inspectorViewItem.isCollapsed == false
-                    ? String(localized: "Hide Inspector", table: "MainMenu")
-                    : String(localized: "Show Inspector", table: "MainMenu")
+                    ? String(localized: "Hide Inspector", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Inspector", table: "MainMenu", comment: "verb; menu item")
                 
             case #selector(showDocumentInspector):
                 (item as? NSMenuItem)?.state = self.isInspectorShown(pane: .document) ? .on : .off
@@ -290,8 +266,8 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
                 
             case #selector(toggleStatusBar):
                 (item as? NSMenuItem)?.title = UserDefaults.standard[.showStatusBar]
-                    ? String(localized: "Hide Status Bar", table: "MainMenu")
-                    : String(localized: "Show Status Bar", table: "MainMenu")
+                    ? String(localized: "Hide Status Bar", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Status Bar", table: "MainMenu", comment: "verb; menu item")
                 
             default: break
         }
@@ -301,6 +277,29 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     
     
     // MARK: Public Methods
+    
+    /// Opens the desired sidebar pane.
+    ///
+    /// - Parameter pane: The sidebar pane to open.
+    private func showSidebar(pane: SidebarPane) {
+        
+        guard
+            let sidebarViewItem,
+            let tabViewController = sidebarViewItem.viewController as? NSTabViewController
+        else { return assertionFailure() }
+        
+        sidebarViewItem.animator().isCollapsed = false
+        tabViewController.selectedTabViewItemIndex = pane.rawValue
+        
+        // move focus
+        if let paneView = tabViewController.tabViewItems[tabViewController.selectedTabViewItemIndex].viewController?.view,
+           let window = self.view.window
+        {
+            window.discardMarkedTextIfNeeded()
+            window.selectKeyView(following: paneView)
+        }
+    }
+    
     
     /// Opens the desired inspector pane.
     ///
@@ -335,13 +334,14 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     /// Moves the focus to the file browser.
     @IBAction func showFileBrowser(_ sender: Any?) {
         
-        guard
-            let sidebarViewItem,
-            let viewController = sidebarViewItem.viewController as? FileBrowserViewController
-        else { return assertionFailure() }
+        self.showSidebar(pane: .fileBrowser)
+    }
+    
+    
+    /// Moves the focus to the folder finder.
+    @IBAction func showFolderFinder(_ sender: Any?) {
         
-        sidebarViewItem.animator().isCollapsed = false
-        self.view.window?.makeFirstResponderDiscardingMarkedText(viewController.outlineView)
+        self.showSidebar(pane: .find)
     }
     
     
@@ -382,6 +382,16 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     }
     
     
+    /// The localized tooltip to show when sidebar commands are unavailable.
+    private var sidebarAvailabilityHint: String? {
+        
+        (self.sidebarViewItem == nil)
+            ? String(localized: "The sidebar is only available when a folder is opened as a document.",
+                     table: "MainMenu", comment: "tooltip for the “Show Sidebar” menu item")
+            : nil
+    }
+    
+    
     /// The view controller for the content view.
     private var contentViewController: ContentViewController {
         
@@ -389,10 +399,27 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
     }
     
     
+    /// The view controller for the sidebar.
+    private var sidebarViewController: SidebarViewController? {
+        
+        self.sidebarViewItem?.viewController as? SidebarViewController
+    }
+    
+    
     /// The view controller for the inspector.
     private var inspectorViewController: InspectorViewController {
         
         self.inspectorViewItem.viewController as! InspectorViewController
+    }
+    
+    
+    /// Returns whether the given pane in the sidebar is currently shown.
+    ///
+    /// - Parameter pane: The sidebar pane to check.
+    /// - Returns: `true` when the pane is currently visible.
+    private func isSidebarShown(pane: SidebarPane) -> Bool {
+        
+        self.sidebarViewItem?.isCollapsed != true && (self.sidebarViewController?.selectedPane == pane)
     }
     
     
@@ -423,11 +450,10 @@ final class WindowContentViewController: NSSplitViewController, NSToolbarItemVal
         
         self.contentViewController.document = self.document
         self.inspectorViewController.document = self.document
+        self.statusBarModel.document = self.document
         
         if self.directoryDocument != nil {
             self.contentViewController.view.setAccessibilityLabel(self.document?.displayName ?? "")
         }
-        
-        self.statusBarModel.document = self.document
     }
 }

@@ -40,7 +40,7 @@ struct TagsView: View {
         let description = tags.map(\.name).formatted(.list(type: .and, width: .short))
         
         ZStack(alignment: .trailing) {
-            ForEach(Array(tags.enumerated()), id: \.offset) { index, tag in
+            ForEach(tags.enumerated(), id: \.offset) { index, tag in
                 TagColorView(color: tag.color)
                     .overlay {
                         if self.isSelected {
@@ -112,7 +112,7 @@ private extension FinderTag.Color {
         FinderTag(name: "Purple", color: .purple)
     ])
     .frame(height: 12)
-    .padding()
+    .scenePadding()
 }
 
 #Preview {
@@ -122,5 +122,5 @@ private extension FinderTag.Color {
         }
     }
     .frame(height: 14)
-    .padding()
+    .scenePadding()
 }

@@ -1,121 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Beta" : {
-      "comment" : "label for when the app is a prerelease version",
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бета"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Betaverze"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bêta"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "베타"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bèta"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тестовый"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta版"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        }
-      }
-    },
     "Continue" : {
+      "comment" : "verb; button",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Продължи"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -144,6 +32,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जारी रखें"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folytatás"
           }
         },
         "it" : {
@@ -194,6 +94,12 @@
             "value" : "Sürdür"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продовжити"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,1031 +120,762 @@
         }
       }
     },
-    "NewFeature.outline.description" : {
+    "NewFeature.copySettingsIniCloud.description" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Иконите улесняват прегледа на структурата, а синтаксисите с tree-sitter вече поддържат сгъваеми нива според йерархията."
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ikony usnadňují orientaci v osnově a syntaxe založené na tree-sitteru nyní podporují sbalitelné osnovy odrážející hierarchii."
+            "value" : "Uchovávejte aktuální kopii svého nastavení na iCloudu, abyste ji mohli kdykoli importovat do ostatních Maců."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Symbole erleichtern das Erfassen der Struktur, und tree-sitter-basierte Syntaxen unterstützen jetzt einklappbare Gliederungen, die die Hierarchie widerspiegeln."
+            "value" : "Behalte eine stets aktuelle Kopie deiner Einstellungen in iCloud, um sie jederzeit auf deinen anderen Macs zu importieren."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Icons make structure easier to scan, and tree-sitter-based syntaxes now support collapsible outlines that reflect hierarchy."
+            "value" : "Keep an up-to-date copy of your settings in iCloud to import on your other Macs anytime."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Icons make structure easier to scan, and tree-sitter-based syntaxes now support collapsible outlines that reflect hierarchy."
+            "value" : "Keep an up-to-date copy of your settings in iCloud to import on your other Macs any time."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Los iconos facilitan la lectura de la estructura, y las sintaxis basadas en tree-sitter ahora admiten esquemas plegables que reflejan la jerarquía."
+            "value" : "Guarda en iCloud una copia siempre actualizada de tus ajustes para importarla en tus otros Mac cuando quieras."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Les icônes facilitent la lecture de la structure, et les syntaxes basées sur tree-sitter prennent désormais en charge les plans repliables reflétant la hiérarchie."
+            "value" : "Conservez sur iCloud une copie toujours à jour de vos réglages, à importer à tout moment sur vos autres Mac."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपनी सेटिंग की ताज़ा कॉपी iCloud में रखें, ताकि जब चाहें अपने दूसरे Mac पर इंपोर्ट कर सकें।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tartson naprakész másolatot a beállításokról az iCloudban, és bármikor importálja őket a többi Macen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le icone rendono la struttura più semplice da analizzare e la sintassi basata su tree-sitter supporta outline espandibili che ricalcano la gerarchia."
+            "value" : "Tieni in iCloud una copia aggiornata delle tue impostazioni, per importarle su un altro Mac in qualunque momento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アイコンが構造の把握を容易にし、tree-sitterベースのシンタックスでは階層を反映した折りたためるアウトラインをサポートします。"
+            "value" : "設定のコピーを常に最新の状態でiCloudに保存して、ほかのMacでいつでも読み込めるようになりました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아이콘으로 구조를 한눈에 파악하고, tree-sitter 기반 구문은 계층 구조를 반영한 접을 수 있는 개요를 지원합니다."
+            "value" : "iCloud에 최신 설정의 복사본을 유지하고, 언제든 다른 Mac에서 가져올 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Symbolen maken de structuur overzichtelijker, en op tree-sitter gebaseerde syntaxisdefinities ondersteunen nu inklapbare overzichten die de hiërarchie weerspiegelen."
+            "value" : "Bewaar een altijd actuele kopie van je instellingen in iCloud om ze op je andere Macs te importeren wanneer je maar wilt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ikony ułatwiają przeglądanie struktury, a składnie oparte na tree-sitter obsługują teraz zwijalne konspekty odzwierciedlające hierarchię."
+            "value" : "Przechowuj w iCloud aktualną kopię swoich ustawień, aby w każdej chwili zaimportować je na innych Twoich Macach."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ícones facilitam a leitura da estrutura, e as sintaxes baseadas em tree-sitter agora suportam esboços recolhíveis que refletem a hierarquia."
+            "value" : "Mantenha uma cópia atualizada dos seus ajustes no iCloud para importá-la nos seus outros Macs a qualquer momento."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Иконки упрощают понимание структуры, а синтаксис теперь поддерживает сворачиваемые контуры, отражающие иерархию в документе."
+            "value" : "Храните актуальную копию настроек в iCloud для импорта на другие Mac в любое время."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Simgeler, yapıyı taramayı kolaylaştırır ve tree-sitter tabanlı sözdizimler artık hiyerarşiyi yansıtan daraltılabilir ana hatları destekler."
+            "value" : "Ayarlarınızın güncel bir kopyasını iCloud’da tutun; böylece dilediğiniz zaman diğer Mac’lerinize aktarabilirsiniz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігайте актуальну копію своїх параметрів в iCloud, щоб будь-коли імпортувати їх на інші свої компʼютери Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "图标让结构更易浏览，基于tree-sitter的语法现已支持可折叠且反映层级的大纲。"
+            "value" : "在iCloud中保留一份最新的设置副本，随时可导入到你的其他Mac。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "圖示讓結構更容易掃描，而且基於tree-sitter的語法現在支援可收合的大綱，能反映階層。"
+            "value" : "在iCloud中保留最新的設定副本，隨時可在其他Mac上輸入。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "圖示令結構更易掃描；基於tree-sitter的語法現已支援可摺疊大綱，可呈現代碼階層。"
+            "value" : "在iCloud中儲存最新的設定副本，讓你隨時在其他Mac上輸入。"
           }
         }
       }
     },
-    "NewFeature.outline.label" : {
+    "NewFeature.copySettingsIniCloud.label" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Структура по нива"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hierarchická osnova"
+            "value" : "Vaše nastavení připravené k importu"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gliederung mit Tiefe"
+            "value" : "Deine Einstellungen, nur einen Import entfernt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Outline with depth"
+            "value" : "Your settings, one import away"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Outline with depth"
+            "value" : "Your settings, one import away"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Esquema con profundidad"
+            "value" : "Tus ajustes, a solo una importación"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Un plan en profondeur"
+            "value" : "Retrouvez vos réglages en une importation"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी सेटिंग, बस एक इंपोर्ट दूर"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A beállítások egyetlen importálásnyira"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Outline multilivello"
+            "value" : "Importa rapidamente le tue impostazioni"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "奥行きのあるアウトライン"
+            "value" : "読み込むだけで、いつもの設定に"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "깊이 있는 개요"
+            "value" : "가져오기 한 번으로 나의 설정 그대로"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Overzicht met diepte"
+            "value" : "Je instellingen, slechts één import verwijderd"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konspekt z głębią"
+            "value" : "Twoje ustawienia – wystarczy jeden import"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esboço com profundidade"
+            "value" : "Seus ajustes a uma importação de distância"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Контуры с глубиной"
+            "value" : "Ваши настройки — одним импортом"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daha derinlikli ana hatlar"
+            "value" : "Ayarlarınızı tek bir yerde tutun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші параметри — за крок до імпорту"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "层次分明的大纲"
+            "value" : "一次导入，设置就位"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "深度大綱"
+            "value" : "輸入一次，回到熟悉的設定"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大綱結構，層次分明"
+            "value" : "你的設定，只需輸入就得"
           }
         }
       }
     },
-    "NewFeature.syntax.description" : {
+    "NewFeature.remoteEditing.description" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "По-точно открояване, по-интелигентно коментиране и по-добро поведение на редактора, благодарение на преработени механизъм и формат за синтаксиса."
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přesnější zvýrazňování, chytřejší komentování a vylepšené chování editoru — to vše díky přepracovanému syntaktickému enginu a formátu definic."
+            "value" : "Otevírejte soubory ze vzdáleného počítače přes SSH pomocí `rmate` a ukládejte změny přímo na něm."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genauere Hervorhebung, intelligentere Kommentierung und verbessertes Editorverhalten, alles ermöglicht durch eine überarbeitete Syntax-Engine und ein neues Definitionsformat."
+            "value" : "Öffne Dateien auf einem entfernten Computer mit `rmate` über SSH und sichere deine Änderungen direkt dort."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "More accurate highlighting, smarter commenting, and improved editor behavior, all powered by a redesigned syntax engine and definition format."
+            "value" : "Open files on a remote computer using `rmate` over SSH, and save your changes straight back."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More accurate highlighting, smarter commenting, and improved editor behaviour, all powered by a redesigned syntax engine and definition format."
+            "value" : "Open files on a remote computer using `rmate` over SSH, and save your changes straight back."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Resaltado más preciso, comentarios más inteligentes y mejor comportamiento del editor, todo ello gracias a un motor de sintaxis y un formato de definición rediseñados."
+            "value" : "Abre archivos de un ordenador remoto con `rmate` mediante SSH y guarda los cambios directamente en él."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Une coloration plus précise, des commentaires plus intelligents et un meilleur comportement de l'éditeur, le tout grâce à un moteur de syntaxe et un format de définition repensés."
+            "value" : "Ouvrez des fichiers d’un ordinateur distant avec `rmate` via SSH et enregistrez-y directement vos modifications."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH के ज़रिए `rmate` से किसी रिमोट कंप्यूटर की फ़ाइलें खोलें, और बदलाव सीधे वहीं सहेजें।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Távoli számítógépen lévő fájlokat nyithat meg SSH-n keresztül az `rmate` programmal, és a módosításokat egyenesen oda mentheti vissza."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Evidenziazione più accurata, commenti più precisi e comportamento dell’editor migliorato: tutto grazie a un motore di sintassi e a un formato delle definizioni riprogettati."
+            "value" : "Apri e modifica file su un computer remoto usando `rmate` su SSH."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刷新されたシンタックスエンジンと定義フォーマットにより、より正確なハイライト、よりスマートなコメント機能、そして改善されたエディタの動作を実現しました。"
+            "value" : "`rmate`を使ってSSH経由でリモートコンピュータ上のファイルを開き、変更内容をそのまま保存できるようになりました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "재설계된 구문 엔진과 정의 형식을 기반으로, 더욱 정확한 하이라이트, 스마트한 주석 처리, 향상된 편집기 동작을 경험하세요."
+            "value" : "SSH를 통해 `rmate`로 원격 컴퓨터의 파일을 열고, 변경 사항을 원격 컴퓨터에 바로 저장할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nauwkeurigere accentuering, slimmer commentaar en verbeterd editorgedrag, mogelijk gemaakt door een vernieuwde syntaxisengine en definitie-indeling."
+            "value" : "Open bestanden op een externe computer met `rmate` via SSH en bewaar je wijzigingen daar direct."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dokładniejsze wyróżnianie, inteligentniejsze komentowanie i udoskonalone działanie edytora — wszystko dzięki przeprojektowanemu silnikowi i formatowi definicji składni."
+            "value" : "Otwieraj pliki na komputerze zdalnym za pomocą `rmate` przez SSH i zapisuj zmiany bezpośrednio na nim."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Realce mais preciso, comentários mais inteligentes e comportamento aprimorado do editor, tudo impulsionado por um motor de sintaxe e formato de definição redesenhados."
+            "value" : "Abra arquivos de um computador remoto usando o `rmate` via SSH e salve suas alterações diretamente nele."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Более точная подсветка синтаксиса, интеллектуальные комментарии и улучшенное поведение редактора — все это благодаря переработанному синтаксическому механизму и формату определений."
+            "value" : "Открывайте файлы на удаленном хосте с помощью `rmate` через SSH и сохраняйте изменения прямо там."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daha doğru vurgulama, daha akıllı yoruma çevirme ve iyileştirilmiş düzenleyici davranışı; hepsi yeniden tasarlanmış bir sözdizim işletkesi ve tanım biçimleri sayesinde olanaklı kılındı."
+            "value" : "SSH üzerinden `rmate` kullanarak uzak bir bilgisayardaki dosyaları açın ve yaptığınız değişiklikleri doğrudan aynı dosyaya kaydedin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкривайте файли на віддаленому компʼютері за допомогою `rmate` через SSH і зберігайте зміни безпосередньо на ньому."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "借助重新设计的语法引擎和定义格式，高亮更准确，注释更智能，编辑器行为也得到改进。"
+            "value" : "通过SSH使用`rmate`打开远程电脑上的文件，并将更改直接存回远程电脑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更準確的醒目顯示、更智慧的註解，以及改善的編輯器行為，全由重新設計的語法引擎與定義格式提供支援。"
+            "value" : "透過SSH使用`rmate`開啟遠端電腦上的檔案，並將變更直接存回遠端。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透過重新設計的語法引擎與定義格式，提供更準確的重點標示、更智能的註解功能，以及更流暢的編輯器反應。"
+            "value" : "使用`rmate`透過SSH開啟遙距電腦上的檔案，並直接將你的變更儲存回原處。"
           }
         }
       }
     },
-    "NewFeature.syntax.label" : {
+    "NewFeature.remoteEditing.label" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "По-интелигентен синтаксис, по-ясно редактиране"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chytřejší syntaxe, přesnější úpravy"
+            "value" : "Upravujte vzdálené soubory přímo na Macu"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intelligentere Syntax, schärfere Bearbeitung"
+            "value" : "Entfernte Dateien direkt auf deinem Mac bearbeiten"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Smarter syntax, sharper editing"
+            "value" : "Edit remote files right on your Mac"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Smarter syntax, sharper editing"
+            "value" : "Edit remote files right on your Mac"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sintaxis más inteligente, edición más precisa"
+            "value" : "Edita archivos remotos directamente en tu Mac"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Syntaxe plus intelligente, édition plus précise"
+            "value" : "Modifiez des fichiers distants directement sur votre Mac"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने Mac पर ही रिमोट फ़ाइलें संपादित करें"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Távoli fájlok szerkesztése közvetlenül a Macen"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sintassi più efficiente, editing più preciso"
+            "value" : "Modifica file remoti direttamente dal Mac"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "よりスマートなシンタックス、より快適な編集"
+            "value" : "リモートファイルを手元で編集"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "더 스마트한 구문, 더 정확한 편집"
+            "value" : "Mac에서 바로 원격 파일 편집"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Slimmere syntaxis, scherpere bewerking"
+            "value" : "Bewerk externe bestanden rechtstreeks op je Mac"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inteligentniejsza składnia, precyzyjna edycja"
+            "value" : "Edytuj zdalne pliki bezpośrednio na Twoim Macu"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sintaxe mais inteligente, edição mais precisa"
+            "value" : "Edite arquivos remotos diretamente no seu Mac"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Умный синтаксис и улучшенное редактирование"
+            "value" : "Редактируйте файлы на удаленном хосте прямо на вашем Mac"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daha akıllı sözdizim, daha keskin düzenleme"
+            "value" : "Uzak dosyaları Mac’inizde düzenleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Редагуйте віддалені файли просто на своєму Mac"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更智能的语法，更顺手的编辑"
+            "value" : "在Mac上直接编辑远程文件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更智慧的語法，更精準的編輯"
+            "value" : "直接在Mac上編輯遠端檔案"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語法分析更精明，編輯體驗更利落"
+            "value" : "直接於你的Mac上編輯遙距檔案"
           }
         }
       }
     },
-    "NewFeature.syntax.supplementalView.message" : {
-      "comment" : "%lld is the number of syntaxes",
-      "localizations" : {
-        "bg" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Мигриран %lld потребителски синтаксис към новия формат."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Мигриран %lld потребителски синтаксис към новия формат."
-                }
-              }
-            }
-          }
-        },
-        "cs" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Přeneseny %lld vlastní syntaxe do nového formátu."
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Přeneseno %lld vlastních syntaxí do nového formátu."
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Přenesena %lld vlastní syntaxe do nového formátu."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Přeneseno %lld vlastních syntaxí do nového formátu."
-                }
-              }
-            }
-          }
-        },
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld eigene Syntax wurde in das neue Format migriert."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld eigene Syntaxen wurden in das neue Format migriert."
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Migrated %lld custom syntax to the new format."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Migrated %lld custom syntaxes to the new format."
-                }
-              }
-            }
-          }
-        },
-        "en-GB" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Migrated %lld custom syntax to the new format."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Migrated %lld custom syntaxes to the new format."
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld sintaxis personalizada se ha migrado al nuevo formato."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld sintaxis personalizadas se han migrado al nuevo formato."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld syntaxe personnalisée a été migrée vers le nouveau format."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld syntaxes personnalisées ont été migrées vers le nouveau format."
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Migrata %lld sintassi\ncustom al nuovo formato."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Migrate %lld\nsintassi custom al nuovo formato."
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld件のカスタムシンタックスを新しいフォーマットに移行しました。"
-                }
-              }
-            }
-          }
-        },
-        "ko" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "사용자 정의 구문 %lld개를 새 형식으로 마이그레이션했습니다."
-                }
-              }
-            }
-          }
-        },
-        "nl" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld aangepaste syntaxis is gemigreerd naar de nieuwe indeling."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld aangepaste syntaxisdefinities zijn gemigreerd naar de nieuwe indeling."
-                }
-              }
-            }
-          }
-        },
-        "pl" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmigrowano %lld własne składnie do nowego formatu."
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmigrowano %lld własnych składni do nowego formatu."
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmigrowano %lld własną składnię do nowego formatu."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmigrowano %lld własnej składni do nowego formatu."
-                }
-              }
-            }
-          }
-        },
-        "pt" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld sintaxe personalizada migrada para o novo formato."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld sintaxes personalizadas migradas para o novo formato."
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Обновлено %lld пользоватьских синтаксисов в новый формат."
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Обновлено %lld пользоватьских синтаксисов в новый формат."
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Обновлен %lld пользоватьский синтаксис в новый формат."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Обновлено %lld пользоватьских синтаксисов в новый формат."
-                }
-              }
-            }
-          }
-        },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld özel sözdizim yeni biçime aktarıldı."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld özel sözdizim yeni biçime aktarıldı."
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "已将%lld个自定义语法迁移到新格式。"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hant" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "已將%lld個自訂語法移轉至新格式。"
-                }
-              }
-            }
-          }
-        },
-        "zh-HK" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "已將%lld個自訂語法轉移至新格式。"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "NewFeature.treeSitter.description" : {
+    "NewFeature.textKeyBinding.description" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Много от основните вградени синтаксиси вече използват tree-sitter, модерен анализатор със структурен подход, който осигурява по-дълбоко и по-надеждно разбиране на езика."
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mnoho hlavních vestavěných syntaxí nyní používá tree-sitter, moderní strukturovaný parser, který umožňuje hlubší a spolehlivější porozumění jazyku."
+            "value" : "Přizpůsobte si klávesové zkratky pro pohyb kurzoru, výběr a mazání textu podle vlastních potřeb."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Viele wichtige integrierte Syntaxen verwenden jetzt tree-sitter, einen modernen strukturbasierten Parser, der tiefere und zuverlässigere Spracherkennung ermöglicht."
+            "value" : "Passe die Kurzbefehle zum Bewegen der Einfügemarke sowie zum Auswählen und Löschen von Text an, damit sich deine Finger ganz wie zu Hause fühlen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Many major built-in syntaxes now use tree-sitter, a modern structure-based parser that enables deeper and more reliable language awareness."
+            "value" : "Customize shortcuts for moving the insertion point, selecting, and deleting text, so your fingers feel right at home."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Many major built-in syntaxes now use tree-sitter, a modern structure-based parser that enables deeper and more reliable language awareness."
+            "value" : "Customise shortcuts for moving the insertion point, selecting, and deleting text, so your fingers feel right at home."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Muchas de las principales sintaxis integradas ahora utilizan tree-sitter, un analizador moderno basado en la estructura que permite un reconocimiento del lenguaje más profundo y fiable."
+            "value" : "Personaliza los atajos para mover el punto de inserción, seleccionar y eliminar texto, y haz que tus dedos se sientan como en casa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "De nombreuses syntaxes intégrées majeures utilisent désormais tree-sitter, un analyseur moderne basé sur la structure, permettant une reconnaissance du langage plus profonde et plus fiable."
+            "value" : "Personnalisez les raccourcis pour déplacer le point d’insertion, sélectionner et supprimer du texte, et vos doigts se sentiront comme chez eux."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सम्मिलन बिंदु हिलाने, टेक्स्ट चुनने और डिलीट करने के शॉर्टकट अपनी पसंद से बदलें, ताकि आपकी उँगलियाँ सहज रहें।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testre szabhatja a kurzor mozgatásának, a szöveg kijelölésének és törlésének billentyűparancsait, hogy minden a megszokott helyén legyen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Molte delle principali sintassi incorporate adesso si appoggiano a tree-sitter, un parser di moderna concezione che offre una consapevolezza del linguaggio più profonda e affidabile."
+            "value" : "Personalizza come preferisci le scorciatoie per spostare il punto di inserimento, selezionare e cancellare il testo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主要な内蔵シンタックスで構造ベースのモダンなパーサであるtree-sitterを採用しました。より深く確かな言語認識を可能にします。"
+            "value" : "挿入ポイントの移動やテキストの選択・削除に使うショートカットを、カスタマイズできるようになりました。いつもの指づかいで、もっと快適に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이제 주요 내장 구문의 상당수가 tree-sitter를 사용합니다. tree-sitter는 더 깊고 신뢰할 수 있는 언어 인식을 제공하는 현대적인 구조 기반 파서입니다."
+            "value" : "삽입점 이동, 텍스트 선택 및 삭제에 사용하는 단축키를 손에 익은 방식으로 사용자화할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Veel belangrijke ingebouwde syntaxisdefinities gebruiken nu tree-sitter, een moderne op structuur gebaseerde parser die zorgt voor diepere en betrouwbaardere taalherkenning."
+            "value" : "Pas de toetscombinaties aan voor het verplaatsen van het invoegpunt en het selecteren en verwijderen van tekst, zodat je vingers zich meteen thuis voelen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiele wbudowanych składni używa teraz nowoczesnego parsera strukturalnego tree-sitter, który umożliwia głębszą i bardziej niezawodną analizę języka."
+            "value" : "Dostosuj skróty do przemieszczania punktu wstawiania, zaznaczania i usuwania tekstu, aby Twoje palce czuły się jak w domu."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muitas das principais sintaxes integradas agora usam o tree-sitter, um analisador moderno baseado em estrutura que permite um reconhecimento de linguagem mais profundo e confiável."
+            "value" : "Personalize os atalhos para mover o ponto de inserção, selecionar e apagar texto, para que seus dedos se sintam em casa."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Основные встроенные синтаксические конструкции теперь используют tree-sitter — современный структурный парсер, обеспечивающий более глубокое и надежное понимание языков программирования."
+            "value" : "Настройте сочетания клавиш для перемещения курсора, выделения и удаления текста, чтобы ваши пальцы чувствовали себя как дома."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pek çok öne çıkan sözdizim, artık daha derin ve dile duyarlı, yapı tabanlı çağdaş bir ayrıştırıcı olan tree-sitter tarafından sağlanıyor."
+            "value" : "İmleci hareket ettirme, metin seçme ve metin silme işlemlerine yönelik kestirmeleri özelleştirin; böylece parmaklarınız kendilerini tamamen rahat hissetsin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Налаштуйте клавіатурні скорочення для переміщення точки вставлення, вибору й видалення тексту, щоб працювати було звично та зручно."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许多主要内置语法现已采用tree-sitter。这种现代的结构化解析器可实现更深入、更可靠的语言感知。"
+            "value" : "自定移动插入点、选择和删除文本的快捷键，让手指操作得心应手。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許多主要內建語法現在使用tree-sitter，這是一種現代的基於結構的剖析器，能夠實現更深入且更可靠的語言感知。"
+            "value" : "可自訂移動插入點、選取與刪除文字的快速鍵，讓你怎麼按都順手。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多款主要內置語法現已採用tree-sitter。這款現代化的結構化解析器，令編輯器能更深入、更可靠地辨識程式語言。"
+            "value" : "自訂移動插入點、選擇與刪除文字的快捷鍵，令你打字得心應手。"
           }
         }
       }
     },
-    "NewFeature.treeSitter.label" : {
+    "NewFeature.textKeyBinding.label" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С tree-sitter там, където е най-важно"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poháněno tree-sitterem tam, kde na tom záleží nejvíc"
+            "value" : "Vaše klávesové zkratky, vaše pravidla"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unterstützt von tree-sitter, wo es am meisten zählt"
+            "value" : "Deine Tasten, deine Regeln"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Powered by tree-sitter, where it matters most"
+            "value" : "Your keys, your rules"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Powered by tree-sitter, where it matters most"
+            "value" : "Your keys, your rules"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Impulsado por tree-sitter, donde más importa"
+            "value" : "Tus teclas, tus reglas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Propulsé par tree-sitter, là où ça compte le plus"
+            "value" : "Vos touches, vos règles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी कीज़, आपके नियम"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saját billentyűk, saját szabályok"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Basato su tree-sitter, dove conta di più"
+            "value" : "I tuoi tasti, le tue regole"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "よく使われるやつはtree-sitterで"
+            "value" : "キー操作を自分流に"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "중요한 곳에서 tree-sitter를 활용"
+            "value" : "나에게 맞는 단축키"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Aangedreven door tree-sitter, waar het het meest telt"
+            "value" : "Jouw toetsen, jouw regels"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Składnie napędzane przez tree-sitter"
+            "value" : "Twoje klawisze, twoje zasady"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com tree-sitter, onde mais importa"
+            "value" : "Suas teclas, suas regras"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мы перешли на формат tree-sitter, инкрементальный парсер"
+            "value" : "Ваши клавиши — ваши правила"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gücünü tree-sitter’dan alır"
+            "value" : "Sizin tuşlarınız, sizin kurallarınız"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші клавіші — ваші правила"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关键之处，由tree-sitter驱动"
+            "value" : "你的按键，你做主"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在最需要之處由tree-sitter提供支援"
+            "value" : "按鍵操作，由你作主"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "於關鍵位置，由tree-sitter全力驅動"
+            "value" : "你的按鍵，由你決定"
           }
         }
       }
     },
     "Release Notes" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бележки по изданието"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poznámky k verzi"
+            "value" : "Poznámky k verzi"
           }
         },
         "de" : {
@@ -1271,6 +908,18 @@
             "value" : "Notes de version"
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिलीज़ नोट्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiadási megjegyzések"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1286,7 +935,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "릴리즈 노트"
+            "value" : "릴리스 노트"
           }
         },
         "nl" : {
@@ -1319,6 +968,12 @@
             "value" : "Sürüm Notları"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Примітки до випуску"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1339,19 +994,507 @@
         }
       }
     },
-    "What’s New in CotEditor %@" : {
-      "comment" : "%@ is version number",
+    "Version.Prerelease.alpha.label" : {
+      "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Какво е новото в CotEditor %@"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Co je nového v aplikaci CotEditor %@"
+            "value" : "Alfaverze"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Alpha"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अल्फ़ा"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알파"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfa"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfa"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Альфа"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfa"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Альфа"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha版"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha"
+          }
+        }
+      }
+    },
+    "Version.Prerelease.beta.label" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betaverze"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Beta"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bêta"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बीटा"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Béta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "베타"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bèta"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бета"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бета"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta版"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta"
+          }
+        }
+      }
+    },
+    "Version.Prerelease.rc.label" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "RC"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RC"
+          }
+        }
+      }
+    },
+    "What’s New in CotEditor" : {
+      "comment" : "window title",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co je nového v CotEditoru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Funktionen in CotEditor"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s New in CotEditor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novedades de CotEditor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveautés de CotEditor"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor में नया क्या है"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A CotEditor újdonságai"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novità di CotEditor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditorの新機能"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor의 새로운 기능"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuw in CotEditor"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co nowego w CotEditorze"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novidades do CotEditor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что нового в CotEditor"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor’deki Yenilikler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що нового в CotEditor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor新功能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor的新功能"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor的新功能"
+          }
+        }
+      }
+    },
+    "What’s New in CotEditor %@" : {
+      "comment" : "%@ is version number",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co je nového v aplikaci CotEditor %@"
           }
         },
         "de" : {
@@ -1378,6 +1521,18 @@
             "value" : "Nouveautés de CotEditor %@"
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor %@ में नया क्या है"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A CotEditor %@ újdonságai"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1399,7 +1554,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wat is er nieuw in CotEditor %@?"
+            "value" : "Nieuw in CotEditor %@"
           }
         },
         "pl" : {
@@ -1411,7 +1566,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Novidades no CotEditor %@"
+            "value" : "Novidades do CotEditor %@"
           }
         },
         "ru" : {
@@ -1424,6 +1579,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CotEditor %@ sürümünde neler yeni"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що нового в CotEditor %@"
           }
         },
         "zh-Hans" : {

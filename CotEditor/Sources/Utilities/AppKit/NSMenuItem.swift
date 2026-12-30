@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2025 1024jp
+//  © 2025-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -27,14 +27,13 @@ import AppKit
 
 extension NSMenuItem {
     
-    convenience init(title: String, systemImage: String, action: Selector? = nil, target: AnyObject? = nil) {
+    @available(macOS, deprecated: 27)
+    convenience init(title: String, systemImage: String, action: Selector?, keyEquivalent: String) {
         
-        self.init(title: title, action: action, keyEquivalent: "")
+        self.init(title: title, action: action, keyEquivalent: keyEquivalent)
         
-        self.target = target
-        
-        guard #available(macOS 26, *) else { return }
-        
-        self.image = NSImage(systemSymbolName: systemImage, accessibilityDescription: nil)
+        if #unavailable(macOS 27) {
+            self.image = NSImage(systemSymbolName: systemImage, accessibilityDescription: nil)
+        }
     }
 }

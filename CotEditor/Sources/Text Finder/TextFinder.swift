@@ -48,14 +48,15 @@ struct FindResult {
 }
 
 
-struct FindAllMatch: Identifiable {
+struct FindAllMatch: Identifiable, Sendable {
     
     let id = UUID()
     
     var range: NSRange
     var lineNumber: Int
     var inlineLocation: Int
-    var attributedLineString: NSAttributedString
+    var lineString: String
+    var highlights: [ValueRange<NSColor>] = []
 }
 
 
@@ -68,6 +69,17 @@ struct FindMatchesCache {
         var mode: TextFind.Mode
         var inSelection: Bool
         var selectedRanges: [NSRange]
+        
+        
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            
+            // -> Use literal comparison because the regular expression matches canonically equivalent strings differently.
+            lhs.textVersion == rhs.textVersion &&
+            lhs.findString.compare(rhs.findString, options: .literal) == .orderedSame &&
+            lhs.mode == rhs.mode &&
+            lhs.inSelection == rhs.inSelection &&
+            lhs.selectedRanges == rhs.selectedRanges
+        }
     }
     
     
@@ -86,8 +98,6 @@ struct FindMatchesCache {
         
         typealias Subject = TextFinder
         
-        static let name = Notification.Name("TextFinderDidFind")
-        
         var result: FindResult
         var clientIdentifier: ObjectIdentifier
     }
@@ -97,11 +107,15 @@ struct FindMatchesCache {
         
         typealias Subject = TextFinder
         
-        static let name = Notification.Name("TextFinderDidFindAll")
-        
         var findString: String = ""
         var matches: [FindAllMatch] = []
         weak var client: NSTextView?
+    }
+    
+    
+    struct ClearFindAllHighlightsMessage: NotificationCenter.MainActorMessage {
+        
+        typealias Subject = NSTextStorage
     }
     
     
@@ -144,11 +158,13 @@ struct FindMatchesCache {
     // MARK: Private Properties
     
     private(set) var findMatchesCache: FindMatchesCache?
+    private var cachedPattern: TextFind.Pattern?
     private var textVersion = 0
     
     private var findTask: Task<Void, any Error>?
     private var highlightObservationTask: Task<Void, Never>?
-    private var textChangeObserver: (any NSObjectProtocol)?
+    private var findAllHighlightObserver: NotificationCenter.ObservationToken?
+    private var textChangeObserver: any NSObjectProtocol?
     
     
     // MARK: Lifecycle
@@ -156,6 +172,7 @@ struct FindMatchesCache {
     isolated deinit {
         self.findTask?.cancel()
         self.highlightObservationTask?.cancel()
+        self.findAllHighlightObserver.map(NotificationCenter.default.removeObserver)
         self.removeTextChangeObserver()
     }
     
@@ -166,7 +183,7 @@ struct FindMatchesCache {
     func incrementalSearch() {
         
         self.findTask?.cancel()
-        self.findTask = Task(priority: .userInitiated) {
+        self.findTask = Task {
             try await Task.sleep(for: .seconds(0.2), tolerance: .seconds(0.05))  // debounce
             try await self.find(forward: true, isIncremental: true)
         }
@@ -281,7 +298,7 @@ struct FindMatchesCache {
     private func nextMatch() {
         
         self.findTask?.cancel()
-        self.findTask = Task(priority: .userInitiated) {
+        self.findTask = Task {
             try await self.find(forward: true)
         }
     }
@@ -291,7 +308,7 @@ struct FindMatchesCache {
     private func previousMatch() {
         
         self.findTask?.cancel()
-        self.findTask = Task(priority: .userInitiated) {
+        self.findTask = Task {
             try await self.find(forward: false)
         }
     }
@@ -301,7 +318,7 @@ struct FindMatchesCache {
     private func selectAll() {
         
         self.findTask?.cancel()
-        self.findTask = Task(priority: .userInitiated) {
+        self.findTask = Task {
             try await self.selectAllMatches()
         }
     }
@@ -311,7 +328,7 @@ struct FindMatchesCache {
     private func findAll() {
         
         Task {
-            await self.findAll(showsList: true, actionName: String(localized: "Find All", table: "TextFind"))
+            await self.findAll(showsList: true, actionName: .init("Find All", table: "TextFind"))
         }
     }
     
@@ -320,7 +337,7 @@ struct FindMatchesCache {
     private func highlight() {
         
         Task {
-            await self.findAll(showsList: false, actionName: String(localized: "Highlight All", table: "TextFind"))
+            await self.findAll(showsList: false, actionName: .init("Highlight All", table: "TextFind"))
         }
     }
     
@@ -330,6 +347,7 @@ struct FindMatchesCache {
         
         self.highlightObservationTask?.cancel()
         self.highlightObservationTask = nil
+        self.clearFindAllHighlights(in: self.client)
         
         self.client.unhighlight(nil)
     }
@@ -354,7 +372,7 @@ struct FindMatchesCache {
         self.replaceSelected()
         
         self.findTask?.cancel()
-        self.findTask = Task(priority: .userInitiated) {
+        self.findTask = Task {
             try await self.find(forward: true)
         }
         
@@ -379,7 +397,11 @@ struct FindMatchesCache {
         guard let definition = try? ReplacementManager.shared.setting(name: name) else { return assertionFailure() }
         
         Task {
-            try await self.client.replaceAll(definition, inSelection: self.settings.inSelection)
+            do {
+                try await self.client.replaceAll(definition, inSelection: self.settings.inSelection)
+            } catch {
+                return
+            }
             self.invalidateFindMatchesCache()
         }
     }
@@ -401,6 +423,19 @@ struct FindMatchesCache {
     
     
     // MARK: Private Methods
+    
+    /// Clears Find All highlights and their observers in editors sharing the client's text storage.
+    ///
+    /// - Parameter client: The text view whose highlights are about to change.
+    private func clearFindAllHighlights(in client: NSTextView) {
+        
+        if let textStorage = client.textStorage {
+            NotificationCenter.default.post(ClearFindAllHighlightsMessage(), subject: textStorage)
+        }
+        self.findAllHighlightObserver.map(NotificationCenter.default.removeObserver)
+        self.findAllHighlightObserver = nil
+    }
+    
     
     /// Observes text changes in the current client and invalidates cache.
     private func observeClientTextChanges() {
@@ -425,9 +460,7 @@ struct FindMatchesCache {
     /// Removes text change observer if set.
     private func removeTextChangeObserver() {
         
-        guard let textChangeObserver else { return }
-        
-        NotificationCenter.default.removeObserver(textChangeObserver)
+        self.textChangeObserver.map(NotificationCenter.default.removeObserver)
         self.textChangeObserver = nil
     }
     
@@ -446,8 +479,8 @@ struct FindMatchesCache {
     ///   - textFind: The current find state.
     ///   - client: The text view used to create the find state.
     /// - Returns: Matched ranges.
-    /// - Throws: `CancellationError`
-    private func findMatches(for textFind: TextFind, in client: NSTextView) async throws -> [NSRange] {
+    /// - Throws: `CancellationError`.
+    private func findMatches(for textFind: TextFind, in client: NSTextView) async throws(CancellationError) -> [NSRange] {
         
         let options = self.findOptions(for: textFind)
         
@@ -455,16 +488,11 @@ struct FindMatchesCache {
             return cache.matches
         }
         
-        let task = Task.detached(priority: .userInitiated) {
+        let matches: [NSRange] = try await { @concurrent () async throws(CancellationError) in
             try textFind.matches
-        }
-        let matches = try await withTaskCancellationHandler {
-            try await task.value
-        } onCancel: {
-            task.cancel()
-        }
+        }()
         
-        try Task.checkCancellation()
+        guard !Task.isCancelled else { throw CancellationError() }
         
         guard
             let currentClient = self.client,
@@ -475,6 +503,29 @@ struct FindMatchesCache {
         self.findMatchesCache = FindMatchesCache(options: options, matches: matches)
         
         return matches
+    }
+    
+    
+    /// Returns a compiled pattern for the given search options, reusing the current one if possible.
+    ///
+    /// - Parameters:
+    ///   - findString: The string for which to search.
+    ///   - mode: The settable options for the text search.
+    /// - Returns: The compiled text find pattern.
+    /// - Throws: `TextFind.Error` if the find string is empty or an invalid regular expression.
+    private func pattern(findString: String, mode: TextFind.Mode) throws(TextFind.Error) -> TextFind.Pattern {
+        
+        if let pattern = self.cachedPattern,
+           pattern.findString.compare(findString, options: .literal) == .orderedSame,
+           pattern.mode == mode
+        {
+            return pattern
+        }
+        
+        let pattern = try TextFind.Pattern(findString: findString, mode: mode)
+        self.cachedPattern = pattern
+        
+        return pattern
     }
     
     
@@ -490,14 +541,16 @@ struct FindMatchesCache {
         FindPanelController.shared.window?.attachedSheet?.close()
         
         let findString = self.findString(for: client)
-        let string = client.string.immutable
         let mode = self.settings.mode
         let inSelection = self.settings.inSelection
+        let string = client.string
+        let lineEnding = (client as? EditorTextView)?.lineEnding
         let selectedRanges = client.selectedRanges.map(\.rangeValue)
         
         let textFind: TextFind
         do {
-            textFind = try TextFind(for: string, findString: findString, mode: mode, inSelection: inSelection, selectedRanges: selectedRanges)
+            let pattern = try self.pattern(findString: findString, mode: mode)
+            textFind = try TextFind(for: string.immutable, pattern: pattern, lineEnding: lineEnding, inSelection: inSelection, selectedRanges: selectedRanges)
         } catch {
             guard presentsError else { return nil }
             
@@ -564,8 +617,8 @@ struct FindMatchesCache {
     /// - Parameters:
     ///   - forward: The flag whether finds forward or backward.
     ///   - isIncremental: Whether is the incremental search.
-    /// - Throws: `CancellationError`
-    private func find(forward: Bool, isIncremental: Bool = false) async throws {
+    /// - Throws: `CancellationError`.
+    private func find(forward: Bool, isIncremental: Bool = false) async throws(CancellationError) {
         
         assert(forward || !isIncremental)
         
@@ -587,6 +640,7 @@ struct FindMatchesCache {
         
         // mark all matches
         if isIncremental {
+            self.clearFindAllHighlights(in: client)
             client.updateBackgroundColor(.unemphasizedSelectedTextBackgroundColor, ranges: matches)
             
             // unmark either when the client view resigned the key window or when the Find panel closed
@@ -606,7 +660,7 @@ struct FindMatchesCache {
             
             if result.wrapped {
                 client.enclosingScrollView?.superview?.showHUD(symbol: .wrap(flipped: !forward))
-                AccessibilityNotification.Announcement(String(localized: "Search wrapped.", table: "TextFind", comment: "Announced when the search restarted from the beginning.")).post()
+                AccessibilityNotification.Announcement(String(localized: "Search wrapped.", table: "TextFind", comment: "Announced when the search wraps to the other end of the document.")).post()
             }
         } else if !isIncremental {
             client.enclosingScrollView?.superview?.showHUD(symbol: forward ? .reachBottom : .reachTop)
@@ -622,12 +676,17 @@ struct FindMatchesCache {
     
     
     /// Selects all matched strings asynchronously.
-    private func selectAllMatches() async throws {
+    private func selectAllMatches() async throws(CancellationError) {
         
         guard let (textFind, client) = self.prepareTextFind() else { return }
         
         let matchedRanges = try await self.findMatches(for: textFind, in: client)
-        client.selectedRanges = matchedRanges as [NSValue]
+        
+        if matchedRanges.isEmpty {
+            NSSound.beep()
+        } else {
+            client.selectedRanges = matchedRanges as [NSValue]
+        }
         
         self.notify(FindResult(action: .find, count: matchedRanges.count), for: client)
         self.settings.noteFindHistory()
@@ -664,7 +723,7 @@ struct FindMatchesCache {
     /// - Parameters:
     ///   - showsList: Whether shows the result view when finished.
     ///   - actionName: The name of the action to display in the progress sheet.
-    private func findAll(showsList: Bool, actionName: String) async {
+    private func findAll(showsList: Bool, actionName: LocalizedStringResource) async {
         
         guard let (textFind, client) = self.prepareTextFind() else { return }
         
@@ -673,64 +732,28 @@ struct FindMatchesCache {
         defer { client.isEditable = wasEditable }
         
         let progress = FindProgress(scope: textFind.scopeRange)
-        let task = Task.detached(priority: .userInitiated) {
-            let highlightColors = NSColor.textHighlighterColor.decompose(into: textFind.numberOfCaptureGroups + 1)
-            let lineCounter = LineCounter(string: textFind.string)
-            
-            var highlights: [ValueRange<NSColor>] = []
-            var resultMatches: [FindAllMatch] = []  // not used if showsList is false
-            
-            textFind.findAll { matches, stop in
-                guard progress.state != .cancelled else {
-                    stop = true
-                    return
-                }
-                
-                // highlight
-                highlights += matches.enumerated()
-                    .filter { !$0.element.isEmpty }
-                    .map { ValueRange(value: highlightColors[$0.offset], range: $0.element) }
-                
-                // build find result for table
-                if showsList {
-                    let matchedRange = matches[0]
-                    
-                    // build a highlighted line string for result table
-                    let lineFragmentRange = lineCounter.lineContentsRange(for: matchedRange)
-                        .clamped(around: matchedRange, maxLength: 1024)  // -> limit to avoid out of memory with very long lines
-                    let lineString = (textFind.string as NSString).substring(with: lineFragmentRange)
-                    let attrLineString = NSMutableAttributedString(string: lineString)
-                    for (color, range) in zip(highlightColors, matches) where !range.isEmpty {
-                        guard let inlineRange = range.shifted(by: -lineFragmentRange.location).intersection(attrLineString.range) else { continue }
-                        attrLineString.addAttribute(.backgroundColor, value: color, range: inlineRange)
-                    }
-                    
-                    let lineNumber = lineCounter.lineNumber(at: matchedRange.location)
-                    let inlineLocation = matchedRange.location - lineFragmentRange.location
-                    
-                    resultMatches.append(.init(range: matchedRange, lineNumber: lineNumber, inlineLocation: inlineLocation, attributedLineString: attrLineString))
-                }
-                
-                progress.updateCompletedUnit(to: matches[0].upperBound)
-                progress.incrementCount()
-            }
-            
-            return (highlights, resultMatches)
+        async let findResult = progress.perform { () throws(CancellationError) in
+            try await Self.findAll(for: textFind, showsList: showsList, progress: progress)
         }
         
-        // setup progress sheet
-        let indicatorView = FindProgressView(actionName, progress: progress, action: .find)
-        let indicator = NSHostingController(rootView: indicatorView)
-        indicator.rootView.dismiss = { [weak indicator] in indicator?.dismiss(nil) }
-        client.viewControllerForSheet?.presentAsSheet(indicator)
+        // present progress view
+        client.window?.beginSheet {
+            FindProgressView(actionName, progress: progress, action: .find)
+                .scenePadding()
+        }
         
         // perform
-        let (highlights, matches) = await task.value
+        guard case .success(let (highlights, matches)) = await findResult else {
+            // -> Mark the progress as cancelled to dismiss the progress sheet.
+            progress.cancel()
+            return
+        }
         
         guard progress.state != .cancelled else { return }
         
         self.highlightObservationTask?.cancel()
         self.highlightObservationTask = nil
+        self.clearFindAllHighlights(in: client)
         
         client.updateBackgroundColors(highlights)
         
@@ -743,8 +766,17 @@ struct FindMatchesCache {
         self.notify(FindResult(action: .find, count: matches.count), for: client)
         
         if showsList {
-            let info: [AnyHashable: Any] = ["findString": textFind.findString, "matches": matches, "client": client]
-            NotificationCenter.default.post(name: DidFindAllMessage.name, object: self, userInfo: info)
+            if let textStorage = client.textStorage {
+                self.findAllHighlightObserver.map(NotificationCenter.default.removeObserver)
+                self.findAllHighlightObserver = NotificationCenter.default.addObserver(of: textStorage, for: ClearFindAllHighlightsMessage.self) { [weak self, weak client] _ in
+                    client?.unhighlight(nil)
+                    self?.findAllHighlightObserver.map(NotificationCenter.default.removeObserver)
+                    self?.findAllHighlightObserver = nil
+                }
+            }
+            
+            let message = DidFindAllMessage(findString: textFind.findString, matches: matches, client: client)
+            NotificationCenter.default.post(message, subject: self)
         }
         
         self.settings.noteFindHistory()
@@ -759,35 +791,36 @@ struct FindMatchesCache {
         client.isEditable = false
         defer { client.isEditable = true }
         
+        let editorTextView = client as? EditorTextView
         let replacementString = self.settings.replacementString
-        
         let progress = FindProgress(scope: textFind.scopeRange)
-        let task = Task.detached(priority: .userInitiated) {
-            textFind.replaceAll(with: replacementString) { range, count, stop in
-                guard progress.state != .cancelled else {
-                    stop = true
-                    return
-                }
-                
-                progress.updateCompletedUnit(to: range.upperBound)
-                progress.incrementCount(by: count)
-            }
+        async let replacementResult = progress.perform { () throws(CancellationError) in
+            try await Self.replaceAll(for: textFind, with: replacementString, progress: progress)
         }
         
-        // setup progress sheet
-        let indicatorView = FindProgressView(String(localized: "Replace All", table: "TextFind"), progress: progress, action: .replace)
-        let indicator = NSHostingController(rootView: indicatorView)
-        indicator.rootView.dismiss = { [weak indicator] in indicator?.dismiss(nil) }
-        client.viewControllerForSheet?.presentAsSheet(indicator)
+        // present progress view
+        client.window?.beginSheet {
+            FindProgressView(.init("Replace All", table: "TextFind"), progress: progress, action: .replace)
+                .scenePadding()
+        }
         
         // perform
-        let (replacementItems, selectedRanges) = await task.value
+        guard case .success(let (replacementItems, selectedRanges)) = await replacementResult else {
+            // -> Mark the progress as cancelled to dismiss the progress sheet.
+            progress.cancel()
+            return
+        }
         
         client.isEditable = true
         
         guard progress.state != .cancelled else { return }
         
         if !replacementItems.isEmpty {
+            // inserted text is already normalized; preserve line endings outside the matches
+            let wasApproved = editorTextView?.isApprovedTextChange ?? false
+            editorTextView?.isApprovedTextChange = true
+            defer { editorTextView?.isApprovedTextChange = wasApproved }
+            
             // apply found strings to the text view
             client.replace(with: replacementItems.map(\.value), ranges: replacementItems.map(\.range), selectedRanges: selectedRanges,
                            actionName: String(localized: "Replace All", table: "TextFind"))
@@ -811,8 +844,87 @@ struct FindMatchesCache {
     private func notify(_ result: FindResult, for client: NSTextView) {
         
         let identifier = ObjectIdentifier(client)
+        let message = DidFindMessage(result: result, clientIdentifier: identifier)
         
-        NotificationCenter.default.post(name: DidFindMessage.name, object: self, userInfo: ["result": result, "clientIdentifier": identifier])
+        NotificationCenter.default.post(message, subject: self)
         AccessibilityNotification.Announcement(result.accessibilityPositionMessage ?? result.message).post()
+    }
+    
+    
+    /// Finds all matches in the find state and builds the results in the background.
+    ///
+    /// - Parameters:
+    ///   - textFind: The find state to use.
+    ///   - showsList: Whether builds the matched line entries for the result table.
+    ///   - progress: The progress object to report the state.
+    /// - Returns: The ranges to highlight and the matched line entries for the result table.
+    /// - Throws: `CancellationError` if the task is cancelled.
+    @concurrent private static func findAll(for textFind: TextFind, showsList: Bool, progress: FindProgress) async throws(CancellationError) -> (highlights: [ValueRange<NSColor>], matches: [FindAllMatch]) {
+        
+        let highlightColors = NSColor.textHighlighterColor.decompose(into: textFind.numberOfCaptureGroups + 1)
+        let lineCounter = LineCounter(string: textFind.string)
+        
+        var highlights: [ValueRange<NSColor>] = []
+        var resultMatches: [FindAllMatch] = []  // not used if showsList is false
+        
+        try textFind.findAll { matches, stop in
+            guard progress.state != .cancelled else {
+                stop = true
+                return
+            }
+            
+            // highlight
+            highlights += matches.enumerated()
+                .filter { !$0.element.isEmpty }
+                .map { ValueRange(value: highlightColors[$0.offset], range: $0.element) }
+            
+            // build find result for table
+            if showsList {
+                let matchedRange = matches[0]
+                
+                // build the line string and highlight ranges for result table
+                let lineFragmentRange = lineCounter.lineContentsRange(for: matchedRange)
+                    .clamped(around: matchedRange, maxLength: 1024)  // -> limit to avoid out of memory with very long lines
+                let lineString = (textFind.string as NSString).substring(with: lineFragmentRange)
+                var lineHighlights: [ValueRange<NSColor>] = []
+                for (color, range) in zip(highlightColors, matches) where !range.isEmpty {
+                    guard let inlineRange = range.shifted(by: -lineFragmentRange.location).intersection(lineString.range) else { continue }
+                    lineHighlights.append(ValueRange(value: color, range: inlineRange))
+                }
+                
+                let lineNumber = lineCounter.lineNumber(at: matchedRange.location)
+                let inlineLocation = matchedRange.location - lineFragmentRange.location
+                
+                resultMatches.append(.init(range: matchedRange, lineNumber: lineNumber, inlineLocation: inlineLocation,
+                                           lineString: lineString, highlights: lineHighlights))
+            }
+            
+            progress.updateCompletedUnit(to: matches[0].upperBound)
+            progress.incrementCount()
+        }
+        
+        return (highlights, resultMatches)
+    }
+    
+    
+    /// Replaces all matches in the find state with the replacement string in the background.
+    ///
+    /// - Parameters:
+    ///   - textFind: The find state to use.
+    ///   - replacementString: The string to replace matches with.
+    ///   - progress: The progress object to report the state.
+    /// - Returns: The replacement items and the selected ranges after the replacement.
+    /// - Throws: `CancellationError` if the task is cancelled.
+    @concurrent private static func replaceAll(for textFind: TextFind, with replacementString: String, progress: FindProgress) async throws(CancellationError) -> (replacementItems: [TextFind.ReplacementItem], selectedRanges: [NSRange]?) {
+        
+        try textFind.replaceAll(with: replacementString) { range, stop in
+            guard progress.state != .cancelled else {
+                stop = true
+                return
+            }
+            
+            progress.updateCompletedUnit(to: range.upperBound)
+            progress.incrementCount()
+        }
     }
 }

@@ -24,6 +24,7 @@
 //
 
 public import Foundation
+public import LineEnding
 public import ValueRange
 import StringUtils
 
@@ -52,66 +53,110 @@ public struct TextFind: Equatable, Sendable {
         case emptyFindString
         case emptyInSelectionSearch
     }
+
+
+    public struct Pattern: Equatable, Sendable {
+        
+        public let findString: String
+        public let mode: TextFind.Mode
+        
+        fileprivate let regex: NSRegularExpression?
+        fileprivate let fullWordChecker: NSRegularExpression?
+        
+        
+        /// Creates a compiled text find pattern.
+        ///
+        /// - Parameters:
+        ///   - findString: The string for which to search.
+        ///   - mode: The settable options for the text search.
+        /// - Throws: `TextFind.Error` if the find string is empty or an invalid regular expression.
+        public init(findString: String, mode: TextFind.Mode) throws(TextFind.Error) {
+            
+            guard !findString.isEmpty else {
+                throw .emptyFindString
+            }
+            
+            switch mode {
+                case .textual(let options, let isFullWord):
+                    assert(!options.contains(.backwards))
+                    self.regex = nil
+                    // -> An end of the find string that is not a word character needs no word boundary.
+                    //    The atomic group avoids retrying the end at every position of a rejected candidate.
+                    self.fullWordChecker = isFullWord ? try! NSRegularExpression(pattern: #"^(?:\W|\b)(?>[\s\S]*)(?:\b|(?<=\W))$"#) : nil
+                    
+                case .regularExpression(let options, _):
+                    do {
+                        self.regex = try NSRegularExpression(pattern: findString, options: options)
+                    } catch {
+                        throw .regularExpression(reason: error.localizedDescription)
+                    }
+                    self.fullWordChecker = nil
+            }
+            
+            self.findString = findString
+            self.mode = mode
+        }
+    }
     
     
     // MARK: Public Properties
     
-    public let findString: String
-    public let mode: TextFind.Mode
+    public var findString: String  { self.pattern.findString }
+    public var mode: TextFind.Mode  { self.pattern.mode }
     public let inSelection: Bool
     
     public let string: String
+    /// The line ending to use in inserted text, or `nil` to preserve its line endings.
+    public let lineEnding: LineEnding?
     public let selectedRanges: [NSRange]
     
     
     // MARK: Private Properties
     
-    private let regex: NSRegularExpression?
-    private let fullWordChecker: NSRegularExpression?
+    private let pattern: Pattern
     private let scopeRanges: [NSRange]
     
     
     // MARK: Lifecycle
     
-    /// Returns a TextFind instance with the specified options.
+    /// Returns a TextFind instance that searches the entire string with the specified compiled pattern.
     ///
     /// - Parameters:
     ///   - string: The string to search.
-    ///   - findString: The string for which to search.
-    ///   - mode: The settable options for the text search.
+    ///   - pattern: The compiled text find pattern.
+    ///   - lineEnding: The line ending to use in inserted text, or `nil` to preserve its line endings.
+    public init(for string: String, pattern: Pattern, lineEnding: LineEnding? = nil) {
+        
+        self.pattern = pattern
+        self.inSelection = false
+        self.string = string
+        self.lineEnding = lineEnding
+        self.selectedRanges = [NSRange()]
+        self.scopeRanges = [string.range]
+    }
+    
+    
+    /// Returns a TextFind instance with the specified compiled pattern and selection options.
+    ///
+    /// - Parameters:
+    ///   - string: The string to search.
+    ///   - pattern: The compiled text find pattern.
+    ///   - lineEnding: The line ending to use in inserted text, or `nil` to preserve its line endings.
     ///   - inSelection: Whether find string only in selectedRanges.
     ///   - selectedRanges: The selected ranges in the text view.
-    public init(for string: String, findString: String, mode: TextFind.Mode, inSelection: Bool = false, selectedRanges: [NSRange] = [NSRange()]) throws(TextFind.Error) {
+    /// - Throws: `TextFind.Error.emptyInSelectionSearch` if searching in an empty selection.
+    public init(for string: String, pattern: Pattern, lineEnding: LineEnding? = nil, inSelection: Bool = false, selectedRanges: [NSRange]) throws(TextFind.Error) {
         
         assert(!selectedRanges.isEmpty)
-        
-        guard !findString.isEmpty else {
-            throw .emptyFindString
-        }
         
         guard !inSelection || !selectedRanges.allSatisfy(\.isEmpty) else {
             throw .emptyInSelectionSearch
         }
         
-        switch mode {
-            case .textual(let options, let isFullWord):
-                assert(!options.contains(.backwards))
-                self.regex = nil
-                self.fullWordChecker = isFullWord ? try! NSRegularExpression(pattern: #"^\b.+\b$"#) : nil
-                
-            case .regularExpression(let options, _):
-                do {
-                    self.regex = try NSRegularExpression(pattern: findString, options: options)
-                } catch {
-                    throw .regularExpression(reason: error.localizedDescription)
-                }
-                self.fullWordChecker = nil
-        }
-        
-        self.findString = findString
-        self.mode = mode
+        self.pattern = pattern
         self.inSelection = inSelection
         self.string = string
+        self.lineEnding = lineEnding
         self.selectedRanges = selectedRanges
         self.scopeRanges = inSelection ? selectedRanges : [string.range]
     }
@@ -122,7 +167,7 @@ public struct TextFind: Equatable, Sendable {
     /// The number of capture groups in the regular expression.
     public var numberOfCaptureGroups: Int {
         
-        self.regex?.numberOfCaptureGroups ?? 0
+        self.pattern.regex?.numberOfCaptureGroups ?? 0
     }
     
     
@@ -135,20 +180,16 @@ public struct TextFind: Equatable, Sendable {
     
     /// All matched ranges.
     ///
-    /// - Throws: `CancellationError`
+    /// - Throws: `CancellationError`.
     public var matches: [NSRange] {
         
-        get throws {
+        get throws(CancellationError) {
             var ranges: [NSRange] = []
             for range in self.scopeRanges {
-                self.enumerateMatches(in: range) { matchedRange, _, stop in
-                    if Task.isCancelled {
-                        stop = true
-                        return
-                    }
+                self.enumerateMatches(in: range) { matchedRange, _, _ in
                     ranges.append(matchedRange)
                 }
-                try Task.checkCancellation()
+                guard !Task.isCancelled else { throw CancellationError() }
             }
             return ranges
         }
@@ -225,20 +266,25 @@ public struct TextFind: Equatable, Sendable {
         
         switch self.mode {
             case .textual(let options, _):
-                let matchedRange = (string as NSString).range(of: self.findString, options: options, range: selectedRange)
-                guard matchedRange.location != NSNotFound else { return nil }
-                guard self.checkFullWord(in: matchedRange) else { return nil }
+                var firstRange: NSRange?
+                self.enumerateTextualMatches(in: selectedRange, options: options) { range, _, stop in
+                    firstRange = range
+                    stop = true
+                }
+                guard let matchedRange = firstRange else { return nil }
                 
-                return ReplacementItem(value: replacementString, range: matchedRange)
+                return ReplacementItem(value: self.normalizeLineEndings(in: replacementString), range: matchedRange)
                 
             case .regularExpression:
-                let regex = self.regex!
-                guard let match = regex.firstMatch(in: string, options: [.withTransparentBounds, .withoutAnchoringBounds], range: selectedRange) else { return nil }
+                let regex = self.pattern.regex!
+                guard let match = regex.firstMatch(in: string, options: [.withTransparentBounds, .withoutAnchoringBounds], range: selectedRange),
+                      match.range.upperBound <= selectedRange.upperBound  // workaround the issue that `\R` can take the LF after the range end (2026-11, macOS 27.2)
+                else { return nil }
                 
                 let template = self.replacementString(from: replacementString)
                 let replacedString = regex.replacementString(for: match, in: string, offset: 0, template: template)
                 
-                return ReplacementItem(value: replacedString, range: match.range)
+                return ReplacementItem(value: self.normalizeLineEndings(in: replacedString), range: match.range)
         }
     }
     
@@ -249,9 +295,12 @@ public struct TextFind: Equatable, Sendable {
     ///   - block: The block enumerates the matches.
     ///   - matches: The array of matches including group matches.
     ///   - stop: The `block` can set the value to true to stop further processing.
-    public func findAll(using block: (_ matches: [NSRange], _ stop: inout Bool) -> Void) {
+    /// - Throws: `CancellationError` if the task is cancelled.
+    public func findAll(using block: (_ matches: [NSRange], _ stop: inout Bool) -> Void) throws(CancellationError) {
         
         for range in self.scopeRanges {
+            var ioStop = false
+            
             self.enumerateMatches(in: range) { matchedRange, match, stop in
                 let matches: [NSRange] = if let match {
                     (0..<match.numberOfRanges).map(match.range(at:))
@@ -259,8 +308,12 @@ public struct TextFind: Equatable, Sendable {
                     [matchedRange]
                 }
                 
-                block(matches, &stop)
+                block(matches, &ioStop)
+                stop = ioStop
             }
+            
+            guard !Task.isCancelled else { throw CancellationError() }
+            guard !ioStop else { break }
         }
     }
     
@@ -275,55 +328,53 @@ public struct TextFind: Equatable, Sendable {
     /// - Returns:
     ///   - replacementItems: ReplacementItem per selectedRange.
     ///   - selectedRanges: New selections for textView only if the replacement is performed within selection. Otherwise, `nil`.
-    public func replaceAll(with replacementString: String, using block: @escaping (_ range: NSRange, _ count: Int, _ stop: inout Bool) -> Void) -> (replacementItems: [ReplacementItem], selectedRanges: [NSRange]?) {
+    /// - Throws: `CancellationError` if the task is cancelled.
+    public func replaceAll(with replacementString: String, using block: @escaping (_ range: NSRange, _ stop: inout Bool) -> Void) throws(CancellationError) -> (replacementItems: [ReplacementItem], selectedRanges: [NSRange]?) {
         
+        let string = self.string as NSString
         let replacementString = self.replacementString(from: replacementString)
+        let normalizedReplacementString = self.normalizeLineEndings(in: replacementString)
         var replacementItems: [ReplacementItem] = []
         var selectedRanges: [NSRange] = []
         var locationOffset = 0
         
         for scopeRange in self.scopeRanges {
-            let scopeString = NSMutableString(string: (self.string as NSString).substring(with: scopeRange))
+            let scopeString = NSMutableString()
+            var location = scopeRange.lowerBound
             var ioStop = false
             
             // replace string
-            switch self.mode {
-                case .textual(options: let options, fullWord: let fullWord) where !fullWord:
-                    // replace at once for performance
-                    let count = scopeString.replaceOccurrences(of: self.findString, with: replacementString, options: options, range: scopeString.range)
-                    block(scopeRange, count, &ioStop)
-                    
-                default:
-                    var offset = 0
-                    self.enumerateMatches(in: scopeRange) { matchedRange, match, stop in
-                        let replacedString: String = if let match, let regex = match.regularExpression {
-                            regex.replacementString(for: match, in: self.string, offset: 0, template: replacementString)
-                        } else {
-                            replacementString
-                        }
-                        
-                        let localRange = matchedRange.shifted(by: -scopeRange.location - offset)
-                        scopeString.replaceCharacters(in: localRange, with: replacedString)
-                        offset += matchedRange.length - replacedString.length
-                        
-                        block(matchedRange, 1, &ioStop)
-                        stop = ioStop
-                    }
+            // -> Build the result in order, because replacing in place moves the rest of the scope at every match.
+            self.enumerateMatches(in: scopeRange) { matchedRange, match, stop in
+                let replacedString: String = if let match, let regex = match.regularExpression {
+                    self.normalizeLineEndings(in: regex.replacementString(for: match, in: self.string, offset: 0, template: replacementString))
+                } else {
+                    normalizedReplacementString
+                }
+                
+                scopeString.append(string.substring(with: NSRange(location..<matchedRange.lowerBound)))
+                scopeString.append(replacedString)
+                location = matchedRange.upperBound
+                
+                block(matchedRange, &ioStop)
+                stop = ioStop
             }
             
+            guard !Task.isCancelled else { throw CancellationError() }
             guard !ioStop else { break }
+            
+            scopeString.append(string.substring(with: NSRange(location..<scopeRange.upperBound)))
             
             // append only when actually modified
             // -> Use literal comparison to detect normalization-equivalent scalar changes.
-            let originalString = (self.string as NSString).substring(with: scopeRange)
+            let originalString = string.substring(with: scopeRange)
             if scopeString.compare(originalString, options: .literal) != .orderedSame {
                 replacementItems.append(ReplacementItem(value: scopeString.copy() as! String, range: scopeRange))
             }
             
             // build selectedRange
             if self.inSelection {
-                let location = scopeRange.location + locationOffset
-                selectedRanges.append(NSRange(location: location, length: scopeString.length))
+                selectedRanges.append(NSRange(location: scopeRange.location + locationOffset, length: scopeString.length))
                 locationOffset += scopeString.length - scopeRange.length
             }
         }
@@ -336,16 +387,28 @@ public struct TextFind: Equatable, Sendable {
     
     // MARK: Private Methods
     
-    /// Unescapes the given string for replacement string as needed.
+    /// Normalizes line endings in replacement text.
+    ///
+    /// - Parameter string: The expanded replacement text.
+    /// - Returns: The normalized text, or the original text if no line ending is specified.
+    private func normalizeLineEndings(in string: String) -> String {
+        
+        guard let lineEnding = self.lineEnding, string.contains(where: \.isNewline) else { return string }
+        
+        return string.replacingLineEndings(with: lineEnding)
+    }
+    
+    
+    /// Unescapes the given string for use as the replacement template as needed.
     ///
     /// - Parameters:
     ///   - string: The string to use as the replacement template.
-    /// - Returns: Unescaped replacement string.
+    /// - Returns: Unescaped replacement template string.
     private func replacementString(from string: String) -> String {
         
         switch self.mode {
             case .regularExpression(_, let unescapes) where unescapes:
-                string.unescaped
+                string.unescapedTemplate
             case .regularExpression, .textual:
                 string
         }
@@ -359,7 +422,7 @@ public struct TextFind: Equatable, Sendable {
     /// - Returns: Whether the substring of the given range is full word.
     private func checkFullWord(in range: NSRange) -> Bool {
         
-        guard let fullWordChecker else { return true }
+        guard let fullWordChecker = self.pattern.fullWordChecker else { return true }
         
         return fullWordChecker.firstMatch(in: self.string, options: .withTransparentBounds, range: range) != nil
     }
@@ -373,8 +436,8 @@ public struct TextFind: Equatable, Sendable {
     private func enumerateMatches(in range: NSRange, using block: (_ matchedRange: NSRange, _ match: NSTextCheckingResult?, _ stop: inout Bool) -> Void) {
         
         switch self.mode {
-            case let .textual(options, fullWord):
-                self.enumerateTextualMatches(in: range, options: options, fullWord: fullWord, using: block)
+            case .textual(let options, _):
+                self.enumerateTextualMatches(in: range, options: options, using: block)
             case .regularExpression:
                 self.enumerateRegularExpressionMatches(in: range, using: block)
         }
@@ -386,24 +449,30 @@ public struct TextFind: Equatable, Sendable {
     /// - Parameters:
     ///   - range: The range of the string to search.
     ///   - options: The search options.
-    ///   - fullWord: When `true`, only full words are matched.
     ///   - block: The block that enumerates the matches.
-    private func enumerateTextualMatches(in range: NSRange, options: String.CompareOptions, fullWord: Bool, using block: (_ matchedRange: NSRange, _ match: NSTextCheckingResult?, _ stop: inout Bool) -> Void) {
+    private func enumerateTextualMatches(in range: NSRange, options: String.CompareOptions, using block: (_ matchedRange: NSRange, _ match: NSTextCheckingResult?, _ stop: inout Bool) -> Void) {
         
         guard !self.string.isEmpty else { return }
         
         let string = self.string as NSString
         var searchRange = range
         
-        while searchRange.location != NSNotFound {
+        while searchRange.location < range.upperBound {
+            guard !Task.isCancelled else { return }
+            
             searchRange.length = range.upperBound - searchRange.location
             let foundRange = string.range(of: self.findString, options: options, range: searchRange)
             
-            guard !foundRange.isNotFound else { break }
+            // workaround the issue that combining marks can be found as an empty range or a range beyond the search range (2026-11, macOS 27.2, FB25611882 and FB25612109)
+            guard !foundRange.isEmpty, foundRange.upperBound <= range.upperBound else { break }
+            
+            guard self.checkFullWord(in: foundRange) else {
+                // -> The next candidate can overlap the rejected one.
+                searchRange.location = foundRange.location + 1
+                continue
+            }
             
             searchRange.location = foundRange.upperBound
-            
-            guard self.checkFullWord(in: foundRange) else { continue }
             
             var stop = false
             block(foundRange, nil, &stop)
@@ -421,16 +490,58 @@ public struct TextFind: Equatable, Sendable {
     private func enumerateRegularExpressionMatches(in range: NSRange, using block: (_ matchedRange: NSRange, _ match: NSTextCheckingResult?, _ stop: inout Bool) -> Void) {
         
         let string = self.string
-        let options: NSRegularExpression.MatchingOptions = [.withTransparentBounds, .withoutAnchoringBounds]
+        let options: NSRegularExpression.MatchingOptions = [.withTransparentBounds, .withoutAnchoringBounds, .reportProgress]
+        var progressCount = 0
         
-        unsafe self.regex!.enumerateMatches(in: string, options: options, range: range) { result, _, stop in
+        unsafe self.pattern.regex!.enumerateMatches(in: string, options: options, range: range) { result, _, stop in
+            if result == nil {
+                // -> Progress callbacks arrive at every scan position, so check cancellation only occasionally to keep the overhead low.
+                progressCount &+= 1
+                guard progressCount.isMultiple(of: 256) else { return }
+            }
+            
+            guard !Task.isCancelled else {
+                unsafe stop.pointee = true
+                return
+            }
+            
             guard let result else { return }
+            
+            // workaround the issue that `\R` can take the LF after the range end (2026-11, macOS 27.2)
+            guard result.range.upperBound <= range.upperBound else { return }
             
             var ioStop = false
             block(result.range, result, &ioStop)
             
             if ioStop {
                 unsafe stop.pointee = ObjCBool(ioStop)
+            }
+        }
+    }
+}
+
+
+private extension String {
+    
+    /// Unescaped version of the string for use as the ICU replacement template.
+    ///
+    /// Unlike `unescaped`, escaped backslashes remain escaped
+    /// so that the ICU template engine, which consumes backslashes as the escape character,
+    /// interprets them as literal backslashes.
+    var unescapedTemplate: String {
+        
+        self.replacing(/\\([0tnr"'\\])/.matchingSemantics(.unicodeScalar)) { match in
+            // -> According to the Swift documentation, these are the all combinations with backslash.
+            //    cf. https://docs.swift.org/swift-book/LanguageGuide/StringsAndCharacters.html#ID295
+            switch match.1 {
+                case "0": "\0"  // null character
+                case "t": "\t"  // horizontal tab
+                case "n": "\n"  // line feed
+                case "r": "\r"  // carriage return
+                case "\"": "\""  // double quotation mark
+                case "'": "'"  // single quotation mark
+                case "\\": #"\\"#  // escaped backslash (keep escaped for the template)
+                default: fatalError()
             }
         }
     }

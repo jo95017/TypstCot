@@ -44,15 +44,10 @@ public final class SettingsWindowController<Pane: SettingsPane>: NSWindowControl
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
-    }
-    
-    
-    deinit {
-        // workaround a Swift 6.3.2 optimizer crash in release builds (2026-05, Xcode 26.5)
-        // to reproduce: `swift build --package-path Packages/MacUI -c release --target ControlUI`
     }
     
     
@@ -63,9 +58,12 @@ public final class SettingsWindowController<Pane: SettingsPane>: NSWindowControl
     /// - Parameter pane: The pane to display.
     public func openPane(_ pane: Pane) {
         
-        let index = Pane.allCases.firstIndex { $0.rawValue == pane.rawValue } as? Int ?? 0
-        (self.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = index
+        guard
+            let viewController = self.contentViewController as? NSTabViewController,
+            let index = Pane.allCases.firstIndex(of: pane) as? Int
+        else { return assertionFailure() }
         
+        viewController.selectedTabViewItemIndex = index
         self.showWindow(nil)
     }
 }

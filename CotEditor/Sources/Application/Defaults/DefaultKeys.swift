@@ -34,6 +34,7 @@ extension DefaultKeys {
     static let noDocumentOnLaunchOption = RawRepresentableDefaultKey<NoDocumentOnLaunchOption>("noDocumentOnLaunchOption")
     static let enablesAutosaveInPlace = DefaultKey<Bool>("enablesAutosaveInPlace")
     static let documentConflictOption = RawRepresentableDefaultKey<DocumentConflictOption>("documentConflictOption")
+    static let syncsSettings = DefaultKey<Bool>("syncsSettings")
     static let suppressesInconsistentLineEndingAlert = DefaultKey<Bool>("suppressesInconsistentLineEndingAlert")
     static let checksUpdatesForBeta = DefaultKey<Bool>("checksUpdatesForBeta")
     
@@ -46,6 +47,7 @@ extension DefaultKeys {
     static let monospacedLigature = DefaultKey<Bool>("monospacedLigature")
     static let lineHeight = DefaultKey<Double>("lineHeight")
     static let documentAppearance = RawRepresentableDefaultKey<AppearanceMode>("appearance")
+    static let prefersOpaqueBarBackground = DefaultKey<Bool>("prefersOpaqueBarBackground")
     static let windowAlpha = DefaultKey<Double>("windowAlpha")
     static let theme = DefaultKey<String>("defaultTheme")
     static let pinsThemeAppearance = DefaultKey<Bool>("pinsThemeAppearance")
@@ -55,8 +57,6 @@ extension DefaultKeys {
     static let windowWidth = DefaultKey<Double?>("windowWidth")
     static let windowHeight = DefaultKey<Double?>("windowHeight")
     static let showLineNumbers = DefaultKey<Bool>("showLineNumbers")
-    @available(macOS, deprecated: 26)
-    static let showLineNumberSeparator = DefaultKey<Bool>("showLineNumberSeparator")
     static let showInvisibles = DefaultKey<Bool>("showInvisibles")
     static let showInvisibleNewLine = DefaultKey<Bool>("showInvisibleNewLine")
     static let showInvisibleTab = DefaultKey<Bool>("showInvisibleTab")
@@ -104,10 +104,15 @@ extension DefaultKeys {
     static let saveUTF8BOM = DefaultKey<Bool>("saveUTF8BOM")
     static let referToEncodingTag = DefaultKey<Bool>("referToEncodingTag")
     static let syntax = DefaultKey<String>("defaultColoringStyleName")
+    static let hiddenSyntaxes = DefaultKey<[String]>("hiddenSyntaxes")
     
     // Snippets
     static let snippets = DefaultKey<[[String: String]]>("snippets")
     static let fileDropArray = DefaultKey<[[String: String]]>("fileDropArray")
+    
+    // Integration
+    static let enablesRemoteEditing = DefaultKey<Bool>("enablesRemoteEditing")
+    static let remoteEditingPort = DefaultKey<Int>("remoteEditingPort")
     
     // Donation
     static let donationBadgeType = RawRepresentableDefaultKey<BadgeType>("donationBadgeType")
@@ -142,6 +147,11 @@ extension DefaultKeys {
     static let findRegexIsMultiline = DefaultKey<Bool>("findRegexIsMultiline")
     static let findRegexUsesUnicodeBoundaries = DefaultKey<Bool>("regexUsesUnicodeBoundaries")
     static let findRegexUnescapesReplacementString = DefaultKey<Bool>("regexUnescapesReplacementString")
+    static let folderFindUsesRegularExpression = DefaultKey<Bool>("folderFindUsesRegularExpression")
+    static let folderFindIgnoresCase = DefaultKey<Bool>("folderFindIgnoresCase")
+    static let folderFindIncludesHiddenFiles = DefaultKey<Bool>("folderFindIncludesHiddenFiles")
+    static let folderFindIncludesOtherFileTypes = DefaultKey<Bool>("folderFindIncludesOtherFileTypes")
+    static let folderFindSavedScopes = DefaultKey<[String: Data]>("folderFindSavedScopes")
     
     // Advanced Character Count
     static let countUnit = RawRepresentableDefaultKey<CharacterCountOptions.CharacterUnit>("countOptionUnit")

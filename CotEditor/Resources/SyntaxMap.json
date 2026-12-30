@@ -27,6 +27,12 @@
       "applescript"
     ]
   },
+  "AsciiDoc" : {
+    "extensions" : [
+      "adoc",
+      "asciidoc"
+    ]
+  },
   "Assembly" : {
     "extensions" : [
       "s",
@@ -192,12 +198,10 @@
   "JSON" : {
     "extensions" : [
       "json",
-      "jsonl",
-      "geojson",
-      "resolved",
-      "cottheme",
-      "cotrpl",
-      "xcstrings"
+      "jsonl"
+    ],
+    "filenames" : [
+      "Package.resolved"
     ]
   },
   "Java" : {
@@ -234,7 +238,6 @@
   "LaTeX" : {
     "extensions" : [
       "tex",
-      "TEX",
       "sty",
       "cls"
     ]
@@ -411,6 +414,11 @@
       "pgsql"
     ]
   },
+  "SRT" : {
+    "extensions" : [
+      "srt"
+    ]
+  },
   "SVG" : {
     "extensions" : [
       "svg"
@@ -513,6 +521,11 @@
     "extensions" : [
       "v",
       "sv"
+    ]
+  },
+  "WebVTT" : {
+    "extensions" : [
+      "vtt"
     ]
   },
   "XML" : {

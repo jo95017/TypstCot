@@ -28,7 +28,7 @@ public import Foundation
 
 public struct FilteredItem<Value: Identifiable & Sendable>: Identifiable, Sendable {
     
-    public enum State: Sendable {
+    public enum State: Equatable, Sendable {
         
         case noFilter
         case filtered([Range<String.Index>])
@@ -40,6 +40,9 @@ public struct FilteredItem<Value: Identifiable & Sendable>: Identifiable, Sendab
     
     public var id: Value.ID { self.value.id }
 }
+
+
+extension FilteredItem: Equatable where Value: Equatable { }
 
 
 public extension FilteredItem {
@@ -147,7 +150,7 @@ public extension String {
     /// - Parameter range: The word range in the receiver's UTF-16 based `NSRange`.
     /// - Returns: The ranges of word instances in the receiver, or an empty array if the range is not a word.
     /// - Throws: A cancellation error if the underlying match operation is cancelled.
-    func instanceRangesOfWord(at range: NSRange) throws -> [NSRange] {
+    func instanceRangesOfWord(at range: NSRange) throws(CancellationError) -> [NSRange] {
         
         guard
             (try! NSRegularExpression(pattern: #"\A\b\w.*\w\b\z"#))

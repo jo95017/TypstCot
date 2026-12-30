@@ -27,35 +27,25 @@ import Foundation
 import CoreTransferable
 import UniformTypeIdentifiers
 
-protocol TransferableFile: Transferable {
+protocol TransferableFile: Transferable, Identifiable {
     
     nonisolated static var fileType: UTType { get }
     
     var name: String { get }
-    var url: URL? { get }
-    
-    init(name: String, url: URL?)
+    var url: URL { get }
 }
 
 
 extension TransferableFile {
     
+    var id: String  { self.name }
+    
+    
     static var transferRepresentation: some TransferRepresentation {
         
-        FileRepresentation(contentType: Self.fileType) { item in
-            guard let url = item.url else { throw CocoaError(.fileNoSuchFile) }
-            return SentTransferredFile(url)
-            
-        } importing: { received throws -> Self in
-            let name = received.file.deletingPathExtension().lastPathComponent
-            let destination = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension(received.file.pathExtension)
-            try FileManager.default.copyItem(at: received.file, to: destination)
-            
-            return Self(name: name, url: destination)
+        FileRepresentation(exportedContentType: Self.fileType) { (item: Self) in
+            SentTransferredFile(item.url)
         }
         .suggestedFileName(\.name)
-        .exportingCondition { $0.url != nil }
     }
 }

@@ -33,25 +33,25 @@ final class EditorViewController: NSSplitViewController {
     
     // MARK: Public Properties
     
-    var textView: EditorTextView?  { self.textViewController.textView }
+    var textView: EditorTextView  { self.textViewController.textView }
     
     
     // MARK: Private Properties
     
-    private let document: Document
+    private let document: TextDocument
     private let splitState: SplitState
     
     private lazy var outlineNavigator = OutlineNavigator()
     private lazy var textViewController = EditorTextViewController(document: self.document)
     @ViewLoading private var navigationBarItem: NSSplitViewItem
     
-    private var outlineObserver: AnyCancellable?
+    private var outlineObserver: Task<Void, Never>?
     private var defaultObservers: Set<AnyCancellable> = []
     
     
     // MARK: Lifecycle
     
-    init(document: Document, splitState: SplitState) {
+    init(document: TextDocument, splitState: SplitState) {
         
         self.document = document
         self.splitState = splitState
@@ -60,6 +60,7 @@ final class EditorViewController: NSSplitViewController {
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
@@ -73,14 +74,19 @@ final class EditorViewController: NSSplitViewController {
         self.splitView.isVertical = false
         
         // setup navigation bar
-        self.outlineNavigator.textView = self.textView
         let navigationBar = NavigationBar(outlineNavigator: self.outlineNavigator, splitState: self.splitState)
         self.navigationBarItem = NSSplitViewItem(viewController: NSHostingController(rootView: navigationBar))
         self.navigationBarItem.isCollapsed = !UserDefaults.standard[.showNavigationBar]
         self.addSplitViewItem(self.navigationBarItem)
+        self.defaultObservers = [
+            UserDefaults.standard.publisher(for: .showNavigationBar)
+                .sink { [weak self] in self?.navigationBarItem.animator().isCollapsed = !$0 },
+        ]
         
         // setup text view controller
         self.addChild(self.textViewController)
+        
+        self.outlineNavigator.textView = self.textView
         
         // set accessibility
         self.view.setAccessibilityElement(true)
@@ -93,13 +99,11 @@ final class EditorViewController: NSSplitViewController {
         
         super.viewWillAppear()
         
-        self.outlineObserver = self.document.syntaxController.$outlineItems
-                .removeDuplicates()
-                .assign(to: \.items, on: self.outlineNavigator)
-        self.defaultObservers = [
-            UserDefaults.standard.publisher(for: .showNavigationBar)
-                .sink { [weak self] in self?.navigationBarItem.animator().isCollapsed = !$0 },
-        ]
+        self.outlineObserver = Task { [weak self, document] in
+            for await items in Observations({ document.syntaxController.outlineItems }) {
+                self?.outlineNavigator.items = items
+            }
+        }
     }
     
     
@@ -108,7 +112,6 @@ final class EditorViewController: NSSplitViewController {
         super.viewDidDisappear()
         
         self.outlineObserver?.cancel()
-        self.defaultObservers.removeAll()
     }
     
     
@@ -126,8 +129,8 @@ final class EditorViewController: NSSplitViewController {
         switch item.action {
             case #selector(toggleNavigationBar):
                 (item as? NSMenuItem)?.title = !self.navigationBarItem.isCollapsed
-                    ? String(localized: "Hide Navigation Bar", table: "MainMenu")
-                    : String(localized: "Show Navigation Bar", table: "MainMenu")
+                    ? String(localized: "Hide Navigation Bar", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Navigation Bar", table: "MainMenu", comment: "verb; menu item")
                 
             case #selector(openOutlineMenu):
                 return self.outlineNavigator.items?.isEmpty == false
@@ -142,16 +145,6 @@ final class EditorViewController: NSSplitViewController {
         }
         
         return super.validateUserInterfaceItem(item)
-    }
-    
-    
-    // MARK: Public Methods
-    
-    /// Whether line number view is visible.
-    var showsLineNumber: Bool {
-        
-        get { self.textViewController.showsLineNumber }
-        set { self.textViewController.showsLineNumber = newValue }
     }
     
     

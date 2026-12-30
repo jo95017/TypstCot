@@ -26,17 +26,27 @@
 
 import AppKit
 import Defaults
+import Invisible
 import StringUtils
-import URLUtils
 
 final class PrintTextView: NSTextView {
     
     struct DocumentInfo {
         
         var name: String
-        var fileURL: URL?
+        var filePath: String?
         var lastModifiedDate: Date?
         var syntaxName: String
+    }
+    
+    
+    struct Options {
+        
+        var lineHeight: Double
+        var enablesHangingIndent: Bool
+        var hangingIndentWidth: Int
+        var shownInvisible: Set<Invisible>
+        var autoLinkDetection: Bool
     }
     
     
@@ -49,36 +59,46 @@ final class PrintTextView: NSTextView {
     private let headerFooterFontSize: Double = 9
     
     
+    // MARK: Public Properties
+    
+    var tabWidth: Int = 4  { didSet { self.needsUpdateTextStyle = true } }
+    
+    
     // MARK: Private Properties
     
     private let documentInfo: DocumentInfo
-    private let tabWidth: Int
     private let lineHeight: CGFloat
     private var theme: Theme?
     private var printsLineNumber = false
     private var xOffset: CGFloat = 0
+    private var needsUpdateTextStyle = true
     private var lastPaperContentSize: NSSize = .zero
     
     
     // MARK: Lifecycle
     
-    init(textStorage: NSTextStorage, lineEndingScanner: LineEndingScanner, info: DocumentInfo) {
+    /// Creates a text view for printing a document.
+    ///
+    /// - Parameters:
+    ///   - textStorage: The text storage to print.
+    ///   - lineEndingScanner: The line ending scanner for the document.
+    ///   - info: The document information to display in headers and footers.
+    init(textStorage: NSTextStorage, lineEndingScanner: LineEndingScanner, info: DocumentInfo, options: Options) {
         
         self.documentInfo = info
-        self.tabWidth = UserDefaults.standard[.tabWidth]
-        self.lineHeight = UserDefaults.standard[.lineHeight]
+        self.lineHeight = (options.lineHeight > 0) ? options.lineHeight : 1
         
         // setup textContainer
         let textContainer = TextContainer()
         textContainer.widthTracksTextView = true
-        textContainer.isHangingIndentEnabled = UserDefaults.standard[.enablesHangingIndent]
-        textContainer.hangingIndentWidth = UserDefaults.standard[.hangingIndentWidth]
+        textContainer.isHangingIndentEnabled = options.enablesHangingIndent
+        textContainer.hangingIndentWidth = options.hangingIndentWidth
         textContainer.lineFragmentPadding = self.lineFragmentPadding
         // -> If padding is changed while printing, the print area can be cropped due to text wrapping.
         
         // setup textView components
         let layoutManager = PrintLayoutManager(lineEndingScanner: lineEndingScanner)
-        layoutManager.shownInvisibles = UserDefaults.standard.shownInvisible
+        layoutManager.shownInvisibles = options.shownInvisible
         textStorage.addLayoutManager(layoutManager)
         layoutManager.addTextContainer(textContainer)
         
@@ -88,12 +108,13 @@ final class PrintTextView: NSTextView {
         self.isHorizontallyResizable = false
         self.isVerticallyResizable = true
         
-        self.linkTextAttributes = UserDefaults.standard[.autoLinkDetection]
+        self.linkTextAttributes = options.autoLinkDetection
             ? [.underlineStyle: NSUnderlineStyle.single.rawValue]
             : [:]
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
@@ -135,26 +156,7 @@ final class PrintTextView: NSTextView {
     override var font: NSFont? {
         
         didSet {
-            guard let font else { return }
-            
-            let spaceWidth = font.width(of: " ")
-            
-            (self.textContainer as? TextContainer)?.spaceWidth = spaceWidth
-            
-            // setup paragraph style
-            let paragraphStyle = (self.defaultParagraphStyle ?? .default).mutable
-            paragraphStyle.tabStops = []
-            paragraphStyle.defaultTabInterval = CGFloat(self.tabWidth) * spaceWidth
-            paragraphStyle.lineHeightMultiple = self.lineHeight
-            self.defaultParagraphStyle = paragraphStyle
-            self.typingAttributes[.paragraphStyle] = paragraphStyle
-            self.textStorage?.addAttribute(.paragraphStyle, value: paragraphStyle, range: self.string.range)
-            
-            // set attributes for the hanging indent width calculation
-            (self.textContainer as? TextContainer)?.indentAttributes = [.font: font, .paragraphStyle: paragraphStyle]
-            
-            // set font also to layout manager
-            (self.layoutManager as? LayoutManager)?.textFont = font
+            self.needsUpdateTextStyle = true
         }
     }
     
@@ -163,6 +165,7 @@ final class PrintTextView: NSTextView {
         
         if let printInfo = NSPrintOperation.current?.printInfo {
             self.apply(printInfo: printInfo)
+            self.updateTextStyleIfNeeded()
             
             // adjust paddings considering the line numbers
             let printsAtLeft = (self.printsLineNumber && self.baseWritingDirection != .rightToLeft)
@@ -261,6 +264,41 @@ final class PrintTextView: NSTextView {
     
     
     // MARK: Private Methods
+    
+    /// Updates the text style if needed.
+    private func updateTextStyleIfNeeded() {
+        
+        guard
+            self.needsUpdateTextStyle,
+            let font
+        else { return }
+        
+        let spaceWidth = font.width(of: " ")
+        
+        // set whitespace widths for hanging indentation
+        if let textContainer = self.textContainer as? TextContainer {
+            textContainer.spaceWidth = spaceWidth
+            textContainer.tabWidth = self.tabWidth
+        }
+        
+        // setup paragraph style
+        let paragraphStyle = (self.defaultParagraphStyle ?? .default).mutable
+        paragraphStyle.tabStops = []
+        paragraphStyle.defaultTabInterval = CGFloat(self.tabWidth) * spaceWidth
+        paragraphStyle.lineHeightMultiple = self.lineHeight
+        self.defaultParagraphStyle = paragraphStyle
+        self.typingAttributes[.paragraphStyle] = paragraphStyle
+        self.textStorage?.addAttribute(.paragraphStyle, value: paragraphStyle, range: self.string.range)
+        
+        // set also to layout manager
+        if let layoutManager = self.layoutManager as? LayoutManager {
+            layoutManager.textFont = font
+            layoutManager.lineHeightMultiple = paragraphStyle.lineHeightMultiple
+        }
+        
+        self.needsUpdateTextStyle = false
+    }
+    
     
     /// Applies the current print settings in the print info.
     ///
@@ -380,7 +418,7 @@ final class PrintTextView: NSTextView {
             case .syntaxName:
                 self.documentInfo.syntaxName
             case .filePath:
-                self.documentInfo.fileURL?.pathAbbreviatingWithTilde ?? self.documentInfo.name
+                self.documentInfo.filePath ?? self.documentInfo.name
             case .printDate:
                 String(localized: "Printed on \(.now, format: .dateTime)", comment: "print header/footer (%@ is date)")
             case .lastModifiedDate:

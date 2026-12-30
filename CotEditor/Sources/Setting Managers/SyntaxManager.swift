@@ -25,7 +25,6 @@
 //
 
 import Foundation
-import Combine
 import Synchronization
 import UniformTypeIdentifiers
 import Defaults
@@ -37,10 +36,11 @@ enum SyntaxName {
     
     static let none = "None"
     static let markdown = "Markdown"
+    static let json = "JSON"
 }
 
 
-@MainActor final class SyntaxManager: SettingFileManaging {
+@MainActor @Observable final class SyntaxManager: SettingFileManaging {
     
     typealias Setting = Syntax
     
@@ -48,7 +48,6 @@ enum SyntaxName {
     // MARK: Public Properties
     
     static let shared = SyntaxManager()
-    private(set) var migratedSyntaxCount = 0
     
     
     // MARK: Setting File Managing Properties
@@ -58,7 +57,7 @@ enum SyntaxName {
     let reservedNames: [String] = [SyntaxName.none, "General", "Code"] + TreeSitterSyntax.aliasedSyntaxes.map(\.rawValue)
     
     let bundledSettingNames: [String]
-    @Published var settingNames: [String] = []
+    var settingNames: [String] = []
     
     var cachedSettings: [String: Setting] {
         
@@ -106,6 +105,13 @@ enum SyntaxName {
     }
     
     
+    /// A snapshot of the syntax file mapping table.
+    nonisolated var fileMappingTable: SyntaxMappingTable {
+        
+        self.mappingTable.withLock(\.self)
+    }
+    
+    
     /// Returns the syntax name that corresponds to the given document.
     ///
     /// - Parameters:
@@ -115,7 +121,10 @@ enum SyntaxName {
     nonisolated func settingName(documentName filename: String, content: String) -> String? {
         
         let table = self.mappingTable.withLock(\.self)
-        return table.syntaxName(forFilename: filename) ?? table.syntaxName(forContent: content)
+        
+        return table.syntaxName(forFilename: filename)
+            ?? table.syntaxName(forContent: content)
+            ?? Self.settingName(forFileTypeOf: filename)
     }
     
     
@@ -126,7 +135,10 @@ enum SyntaxName {
     /// - Returns: A setting name, or `nil` if no match is found.
     nonisolated func settingName(documentName filename: String) -> String? {
         
-        self.mappingTable.withLock(\.self).syntaxName(forFilename: filename)
+        let table = self.mappingTable.withLock(\.self)
+        
+        return table.syntaxName(forFilename: filename)
+            ?? Self.settingName(forFileTypeOf: filename)
     }
     
     
@@ -214,7 +226,7 @@ enum SyntaxName {
             try FileManager.default.moveItem(at: prereleaseURL, to: syntaxURL)
             
         } else if hasLegacySettings {
-            self.migratedSyntaxCount = try Syntax.migrateFormat(in: legacyURL, to: syntaxURL, deletingOriginal: false, shouldMigrate: { !self.bundledSettingNames.contains($0) })
+            try Syntax.migrateFormat(in: legacyURL, to: syntaxURL, deletingOriginal: false, shouldMigrate: { !self.bundledSettingNames.contains($0) })
         }
 
         // update cache
@@ -242,6 +254,7 @@ enum SyntaxName {
             UserDefaults.standard.restore(key: .syntax)
         }
         UserDefaults.standard[.recentSyntaxNames].removeAll { !settingNames.contains($0) }
+        UserDefaults.standard[.hiddenSyntaxes].removeAll { !settingNames.contains($0) }
         
         return settingNames
     }
@@ -252,6 +265,27 @@ enum SyntaxName {
     /// - Parameters:
     ///   - change: The change to report.
     func didUpdateSetting(change: SettingChange) {
+        
+        switch change {
+            case .updated(from: let oldName, to: let newName):
+                guard
+                    oldName != newName,
+                    UserDefaults.standard[.hiddenSyntaxes].contains(oldName)
+                else { break }
+                
+                var hiddenSyntaxes = Set(UserDefaults.standard[.hiddenSyntaxes])
+                hiddenSyntaxes.remove(oldName)
+                hiddenSyntaxes.insert(newName)
+                UserDefaults.standard[.hiddenSyntaxes] = hiddenSyntaxes.sorted()
+                
+            case .removed(let name):
+                guard UserDefaults.standard[.hiddenSyntaxes].contains(name) else { break }
+                
+                UserDefaults.standard[.hiddenSyntaxes].removeAll { $0 == name }
+                
+            case .added:
+                break
+        }
         
         self.updateMappingTable()
     }
@@ -275,5 +309,25 @@ enum SyntaxName {
         
         let mappingTable = SyntaxMappingTable(syntaxNames: settingNames, maps: maps)
         self.mappingTable.withLock { $0 = mappingTable }
+    }
+    
+    
+    /// Returns the syntax name determined from the file type of the given filename.
+    ///
+    /// - Parameters:
+    ///   - filename: The filename used to detect the corresponding syntax.
+    /// - Returns: A setting name, or `nil` if no match is found.
+    private nonisolated static func settingName(forFileTypeOf filename: String) -> String? {
+        
+        guard
+            let pathExtension = filename.pathExtension,
+            let type = UTType(filenameExtension: pathExtension)
+        else { return nil }
+        
+        if type.conforms(to: .json) {
+            return SyntaxName.json
+        }
+        
+        return nil
     }
 }

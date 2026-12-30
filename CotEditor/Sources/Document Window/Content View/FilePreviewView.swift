@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2024-2025 1024jp
+//  © 2024-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -33,6 +33,20 @@ struct FilePreviewView: View {
     
     var body: some View {
         
+        ScrollView {
+            self.contentView
+                .scenePadding()
+                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.vertical)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(.thickMaterial)
+    }
+    
+    
+    /// The content view.
+    @ContentBuilder private var contentView: some View {
+        
         VStack {
             QuickLookView(item: self.item)
                 .frame(maxWidth: self.item.previewSize?.width, maxHeight: self.item.previewSize?.height, alignment: .center)
@@ -42,18 +56,18 @@ struct FilePreviewView: View {
             
             HStack(spacing: 12) {
                 if self.item.isAlias {
-                    Button(String(localized: "Show in Finder", table: "Document")) {
+                    Button(.init("Show in Finder", table: "Document", comment: "verb; button")) {
                         let url = (self.item.contentAttributes as? LinkFileAttributes)?.destinationURL ?? self.item.previewItemURL!
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
                     
                     if self.item.isFolderAlias {
-                        Button(String(localized: "Open in New Window", table: "Document")) {
+                        Button(.init("Open in New Window", table: "Document", comment: "verb; button")) {
                             self.item.openLinkedFile()
                         }
                     } else {
-                        Button(String(localized: "Open Original", table: "Document",
-                                      comment: "action label; “Original” refers to the target of an alias/symlink in macOS. Refer to how the Finder translates it.")) {
+                        Button(.init("Open Original", table: "Document",
+                                     comment: "verb; button; “Original” refers to the target of an alias/symlink in macOS. Refer to how the Finder translates it.")) {
                             let menuItem = NSMenuItem()
                             menuItem.representedObject = self.item.previewItemURL
                             NSApp.sendAction(#selector(DirectoryDocument.openOriginalDocumentAsPlainText), to: nil, from: menuItem)
@@ -62,17 +76,8 @@ struct FilePreviewView: View {
                     
                 } else {
                     OpenWithExternalEditorMenu(url: self.item.previewItemURL)
-                        .modifier { content in
-                            if #available(macOS 26, *) {
-                                content
-                            } else {
-                                content
-                                    .fixedSize()
-                                    .labelStyle(.titleAndIcon)
-                            }
-                        }
                     
-                    Button(String(localized: "Open as Plain Text", table: "Document")) {
+                    Button(.init("Open as Plain Text", table: "Document", comment: "verb; button")) {
                         let menuItem = NSMenuItem()
                         menuItem.representedObject = self.item.previewItemURL
                         NSApp.sendAction(#selector(DirectoryDocument.openDocumentAsPlainText), to: nil, from: menuItem)
@@ -83,7 +88,7 @@ struct FilePreviewView: View {
             .padding(.top)
             
             Form {
-                LabeledContent(String(localized: "Kind", table: "Document")) {
+                LabeledContent(.init("Kind", table: "Document")) {
                     if let type = self.item.fileType, let typeName = UTType(type)?.localizedDescription {
                         Text(typeName)
                     } else {
@@ -110,11 +115,8 @@ struct FilePreviewView: View {
             .monospacedDigit()
             .formStyle(.grouped)
             .frame(maxWidth: 400)
-            .accessibilityLabel(String(localized: "Information", table: "Document", comment: "accessibility label"))
+            .accessibilityLabel(.init("Information", table: "Document", comment: "accessibility label"))
         }
-        .scenePadding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.thickMaterial)
     }
 }
 
@@ -137,7 +139,9 @@ private struct QuickLookView: NSViewRepresentable {
     
     func updateNSView(_ nsView: QLPreviewView, context: Context) {
         
-        nsView.previewItem = self.item
+        if nsView.previewItem !== self.item {
+            nsView.previewItem = self.item
+        }
     }
     
     
@@ -163,7 +167,7 @@ struct LinkFileAttributesView: View {
     
     var body: some View {
         
-        LabeledContent(String(localized: "Original", table: "Document", comment: "label for the original path of alias/symlink (refer to the Finder)")) {
+        LabeledContent(.init("Original", table: "Document", comment: "label for the original path of alias/symlink (refer to the Finder)")) {
             if let url = self.attributes.destinationURL {
                 Text(url, format: .url.scheme(.never))
                     .multilineTextAlignment(.leading)
@@ -182,14 +186,14 @@ struct ImageAttributesView: View {
     
     var body: some View {
         
-        LabeledContent(String(localized: "Dimensions", table: "Document"),
+        LabeledContent(.init("Dimensions", table: "Document"),
                        value: self.attributes.dimensions.formatted)
-        LabeledContent(String(localized: "Image DPI", table: "Document"),
+        LabeledContent(.init("Image DPI", table: "Document", comment: "Refer the same expression by Apple."),
                        value: String(localized: "\(self.attributes.dotsPerInch, format: .number) pixels/inch", table: "Document"))
         if let colorSpace = self.attributes.colorSpace {
-            LabeledContent(String(localized: "Color space", table: "Document"),
+            LabeledContent(.init("Color space", table: "Document", comment: "Refer the same expression by Apple."),
                            optional: colorSpace.colorSpaceModel.localizedName)
-            LabeledContent(String(localized: "Color profile", table: "Document"),
+            LabeledContent(.init("Color profile", table: "Document", comment: "Refer the same expression by Apple."),
                            optional: colorSpace.localizedName)
         }
     }
@@ -203,9 +207,9 @@ struct MovieAttributesView: View {
     
     var body: some View {
         
-        LabeledContent(String(localized: "Dimensions", table: "Document"),
+        LabeledContent(.init("Dimensions", table: "Document"),
                        value: self.attributes.dimensions.formatted)
-        LabeledContent(String(localized: "Duration", table: "Document"),
+        LabeledContent(.init("Duration", table: "Document"),
                        value: self.attributes.duration,
                        format: .time(pattern: self.attributes.duration.naturalPattern))
     }
@@ -219,7 +223,7 @@ struct AudioAttributesView: View {
     
     var body: some View {
         
-        LabeledContent(String(localized: "Duration", table: "Document"),
+        LabeledContent(.init("Duration", table: "Document"),
                        value: self.attributes.duration,
                        format: .time(pattern: self.attributes.duration.naturalPattern))
     }
@@ -233,48 +237,29 @@ private struct OpenWithExternalEditorMenu: View {
     var url: URL
     
     @State private var isFileBrowserPresented = false
-    @State private var error: (any Error)?
+    @State private var error: any Error?
     
     
     var body: some View {
         
-        Menu(String(localized: "Open with External Editor", table: "Document")) {
-            let editors = NSWorkspace.shared.urlsForApplications(toOpen: self.url)
-                .map(Editor.init(url:))
+        Menu(.init("Open with External Editor", table: "Document")) {
+            let (defaultEditor, remainingEditors, duplicateNames) = self.editors
             
-            if let editor = editors.first, editor.url != Bundle.main.bundleURL {
-                Button {
+            if let editor = defaultEditor {
+                EditorButton(editor: editor, includesVersion: duplicateNames.contains(editor.displayName), isDefault: true) {
                     self.openURL(with: editor.url)
-                } label: {
-                    Label {
-                        Text(AttributedString(editor.displayName) +
-                             AttributedString(String(localized: " (default)", table: "Document"),
-                                              attributes: .init().foregroundColor(.secondary)))
-                    } icon: {
-                        Image(nsImage: editor.icon)
-                    }
                 }
                 Divider()
             }
             
-            let remainingEditors = editors
-                .dropFirst()  // omit default
-                .filter { $0.url != Bundle.main.bundleURL }  // omit self
-                .sorted(using: KeyPathComparator(\.displayName, comparator: .localizedStandard))
             ForEach(remainingEditors, id: \.url) { editor in
-                Button {
+                EditorButton(editor: editor, includesVersion: duplicateNames.contains(editor.displayName)) {
                     self.openURL(with: editor.url)
-                } label: {
-                    Label {
-                        Text(editor.displayName)
-                    } icon: {
-                        Image(nsImage: editor.icon)
-                    }
                 }
             }
             
             Divider()
-            Button(String(localized: "Other…", table: "Document")) {
+            Button(.init("Other…", table: "Document")) {
                 self.isFileBrowserPresented = true
             }
             
@@ -294,17 +279,79 @@ private struct OpenWithExternalEditorMenu: View {
     }
     
     
+    /// The default external editor, the remaining editors sorted by display name, and their duplicate names.
+    private var editors: (defaultEditor: Editor?, remainingEditors: [Editor], duplicateNames: Set<String>) {
+        
+        let urls = NSWorkspace.shared.urlsForApplications(toOpen: self.url)
+        let defaultURL = urls.first
+        let editors = urls
+            .filter { $0 != Bundle.main.bundleURL }
+            .map(Editor.init(url:))
+        let duplicateNames = Dictionary(grouping: editors, by: \.displayName)
+            .filter { $0.value.count > 1 }
+            .keys
+        
+        let defaultEditor = editors.first { $0.url == defaultURL }
+        let remainingEditors = editors
+            .filter { $0.url != defaultURL }
+            .sorted(using: KeyPathComparator(\.displayName, comparator: .localizedStandard))
+        
+        return (defaultEditor, remainingEditors, Set(duplicateNames))
+    }
+    
+    
+    private struct EditorButton: View {
+        
+        var editor: Editor
+        var includesVersion: Bool = false
+        var isDefault: Bool = false
+        var action: () -> Void
+        
+        
+        var body: some View {
+            
+            Button(action: self.action) {
+                Label {
+                    Text(self.title)
+                } icon: {
+                    Image(nsImage: self.editor.icon)
+                }
+                .labelStyle(.titleAndIcon)
+            }
+        }
+        
+        
+        /// The Attributed title to display.
+        private var title: AttributedString {
+            
+            var title = AttributedString(self.editor.displayName)
+            if self.isDefault {
+                title += AttributedString(String(localized: " (default)", table: "Document",
+                                                 comment: "suffix added to the app name of the default external editor"),
+                                          attributes: .init().foregroundColor(.secondary))
+            }
+            if self.includesVersion, let version = self.editor.version, !version.isEmpty {
+                title += AttributedString(" (\(version))", attributes: .init().foregroundColor(.secondary))
+            }
+            
+            return title
+        }
+    }
+    
+    
     private struct Editor {
         
         var url: URL
         var displayName: String
         var icon: NSImage
         
+        var version: String?  { Bundle(url: self.url)?.shortVersion }
+        
         
         init(url: URL) {
             
             self.url = url
-            self.displayName = FileManager.default.displayName(atPath: url.path)
+            self.displayName = FileManager.default.displayName(atPath: url.path).replacing(/\.app$/, with: "")
             self.icon = NSWorkspace.shared.icon(forFile: url.path)
             self.icon.size = NSSize(width: 16, height: 16)
         }
@@ -328,9 +375,9 @@ private extension CGSize {
     /// The human-readable representation.
     var formatted: String {
         
-        func format(_ value: Double) -> String { Int(value).formatted(.number.grouping(.never)) }
+        let hairSpace = "\u{200A}"
         
-        return "\(format(self.width))×\(format(self.height))"
+        return "\(Int(self.width))\(hairSpace)×\(hairSpace)\(Int(self.height))"
     }
 }
 
@@ -351,7 +398,7 @@ private extension Duration {
     let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns")!
     let item = try! PreviewDocument(contentsOf: url, ofType: UTType.icns.identifier)
     
-    return FilePreviewView(item: item)
+    FilePreviewView(item: item)
 }
 
 #Preview("ImageAttributesView") {

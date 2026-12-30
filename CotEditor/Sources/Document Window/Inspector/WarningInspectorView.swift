@@ -34,14 +34,13 @@ struct WarningInspectorView: View, HostedPaneView {
     var body: some View {
         
         VSplitView {
-            IncompatibleCharactersView(document: self.isPresented ? self.document as? Document : nil)
+            IncompatibleCharactersView(document: self.isPresented ? self.document as? TextDocument : nil)
                 .padding(.bottom, 12)
-            InconsistentLineEndingsView(document: self.isPresented ? self.document as? Document : nil)
+            InconsistentLineEndingsView(document: self.isPresented ? self.document as? TextDocument : nil)
                 .padding(.top, 8)
         }
-        .padding(EdgeInsets(top: isLiquidGlass ? 16 : 8, leading: 12, bottom: 12, trailing: 12))
-        .accessibilityLabel(String(localized: "InspectorPane.warnings.label",
-                                   defaultValue: "Warnings", table: "Document"))
+        .padding(EdgeInsets(top: 16, leading: 12, bottom: 12, trailing: 12))
+        .accessibilityLabel(.init("InspectorPane.warnings.label", defaultValue: "Warnings", table: "Document"))
     }
 }
 

@@ -37,15 +37,11 @@ final class FindPanelContentViewController: NSSplitViewController {
     @ViewLoading private var fieldSplitViewItem: NSSplitViewItem
     @ViewLoading private var resultSplitViewItem: NSSplitViewItem
     
-    private var resultObservationTask: Task<Void, Never>?
+    private var resultObserver: NotificationCenter.ObservationToken?
+    private var resultCollapseObserver: NSKeyValueObservation?
     
     
     // MARK: Lifecycle
-    
-    isolated deinit {
-        self.resultObservationTask?.cancel()
-    }
-    
     
     override func loadView() {
         
@@ -83,15 +79,15 @@ final class FindPanelContentViewController: NSSplitViewController {
         
         self.splitViewItems = [fieldViewItem, resultViewItem, buttonViewItem]
         
-        self.resultObservationTask = Task { [weak self] in
-            for await userInfo in NotificationCenter.default.notifications(named: TextFinder.DidFindAllMessage.name).compactMap(\.userInfo) {
-                guard
-                    let matches = userInfo["matches"] as? [FindAllMatch],
-                    let findString = userInfo["findString"] as? String
-                else { continue }
-                
-                let client = userInfo["client"] as? NSTextView
-                self?.didFinishFindAll(matches, for: findString, in: client)
+        self.resultObserver = NotificationCenter.default.addObserver(for: TextFinder.DidFindAllMessage.self) { [weak self] message in
+            self?.didFinishFindAll(message.matches, for: message.findString, in: message.client)
+        }
+        self.resultCollapseObserver = resultViewItem.observe(\.isCollapsed, options: .new) { [weak self] _, change in
+            guard change.newValue == true else { return }
+            
+            MainActor.assumeIsolated {
+                guard let textStorage = self?.resultModel.target?.textStorage else { return }
+                NotificationCenter.default.post(TextFinder.ClearFindAllHighlightsMessage(), subject: textStorage)
             }
         }
     }
@@ -178,6 +174,11 @@ final class FindPanelContentViewController: NSSplitViewController {
     ///   - client: The text view where searched.
     private func didFinishFindAll(_ matches: [FindAllMatch], for findString: String, in client: NSTextView?) {
         
+        // clear the highlights of the previous results in another document
+        if let textStorage = self.resultModel.target?.textStorage, textStorage !== client?.textStorage {
+            NotificationCenter.default.post(TextFinder.ClearFindAllHighlightsMessage(), subject: textStorage)
+        }
+        
         self.resultModel.matches = matches
         self.resultModel.findString = findString
         self.resultModel.target = client
@@ -227,5 +228,15 @@ private final class FindPanelSplitView: NSSplitView {
         else { return }
         
         super.drawDivider(in: rect)
+    }
+    
+    
+    // MARK: Accessibility
+    
+    override func accessibilityChildren() -> [Any]? {
+        
+        // ignore separators
+        super.accessibilityChildren()?
+            .filter { ($0 as? any NSAccessibilityProtocol)?.accessibilityRole() != .splitter }
     }
 }

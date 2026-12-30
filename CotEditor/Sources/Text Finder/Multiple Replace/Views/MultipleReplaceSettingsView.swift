@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2022-2025 1024jp
+//  © 2022-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -29,7 +29,7 @@ import TextFind
 struct MultipleReplaceSettingsView: View {
     
     @State var settings: MultipleReplace.Settings
-    var completionHandler: (MultipleReplace.Settings) -> Void
+    var completionHandler: (MultipleReplace.Settings) -> Void = { _ in }
     
     
     // MARK: View
@@ -41,6 +41,8 @@ struct MultipleReplaceSettingsView: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(.secondary)
                 .controlSize(.regular)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHeading(.h1)
                 .padding(.bottom, 6)
             
             VStack(alignment: .leading, spacing: 14) {
@@ -63,8 +65,6 @@ struct MultipleReplaceSettingsView: View {
             self.completionHandler(self.settings)
         }
         .controlSize(.small)
-        .fixedSize()
-        .scenePadding()
     }
 }
 
@@ -72,5 +72,6 @@ struct MultipleReplaceSettingsView: View {
 // MARK: - Preview
 
 #Preview {
-    MultipleReplaceSettingsView(settings: .init()) { _ in }
+    MultipleReplaceSettingsView(settings: .init())
+        .scenePadding()
 }

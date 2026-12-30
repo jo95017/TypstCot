@@ -55,17 +55,18 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
     
     // MARK: Private Properties
     
-    private let document: Document
+    private let document: TextDocument
     
-    @ViewLoading private var lineNumberView: LineNumberView
+    @ViewLoading private var scrollView: BidiScrollView
     private weak var advancedCounterView: NSView?
     
+    private var documentObservers: [Task<Void, Never>] = []
     private var observers: Set<AnyCancellable> = []
     
     
     // MARK: Lifecycle
     
-    init(document: Document) {
+    init(document: TextDocument) {
         
         self.document = document
         
@@ -76,6 +77,7 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
@@ -83,6 +85,12 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
     
     
     isolated deinit {
+        self.documentObservers.forEach { $0.cancel() }
+        
+        guard self.isViewLoaded else { return }
+        
+        self.document.undoManager?.removeAllActions(withTarget: self.textView)
+        
         // detach layoutManager safely
         guard
             let textStorage = self.textView.textStorage,
@@ -100,21 +108,24 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
             lineEndingScanner: self.document.lineEndingScanner
         )
         textView.delegate = self
+        textView.usesRuler = false
         textView.accessibilityHelpProvider = { [weak self] in self?.editorAccessibilityHelp }
         
         let scrollView = BidiScrollView()
         scrollView.hasVerticalScroller = true
+        scrollView.contentView.automaticallyAdjustsContentInsets = false
         scrollView.documentView = textView
+        scrollView.verticalRulerView = LineNumberView(textView: textView, scrollView: scrollView, orientation: .verticalRuler)
+        scrollView.horizontalRulerView = LineNumberView(textView: textView, scrollView: scrollView, orientation: .horizontalRuler)
+        scrollView.maxMagnification = 6
+        scrollView.autoresizingMask = [.width, .height]
         scrollView.identifier = NSUserInterfaceItemIdentifier("EditorScrollView")
         
-        let lineNumberView = LineNumberView(textView: textView)
+        let view = NSView()
+        view.addSubview(scrollView)
         
-        let stackView = NSStackView(views: [lineNumberView, scrollView])
-        stackView.spacing = 0
-        stackView.distribution = .fill
-        
-        self.view = stackView
-        self.lineNumberView = lineNumberView
+        self.view = view
+        self.scrollView = scrollView
         self.textView = textView
     }
     
@@ -124,15 +135,28 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
         super.viewDidLoad()
         
         let defaults = UserDefaults.standard
+        
+        // -> Apply only when the indent options of the document's mode change, as `.modes` holds the settings of all modes.
+        var indentOptions = ModeManager.shared.setting(for: self.document.mode).indentOptions
+        
         self.observers = [
             // apply user settings to the text view
             defaults.publisher(for: .lineHeight, initial: true)
                 .assign(to: \.lineHeight, on: self.textView),
             defaults.publisher(for: .tabWidth, initial: true)
+                .filter { [document] _ in ModeManager.shared.setting(for: document.mode).indentOptions == nil }
                 .assign(to: \.tabWidth, on: self.textView),
             
             defaults.publisher(for: .autoExpandTab, initial: true)
+                .filter { [document] _ in ModeManager.shared.setting(for: document.mode).indentOptions == nil }
                 .assign(to: \.isAutomaticTabExpansionEnabled, on: self.textView),
+            defaults.publisher(for: .modes)
+                .map { [document] _ in ModeManager.shared.setting(for: document.mode).indentOptions }
+                .sink { [textView] options in
+                    guard options != indentOptions else { return }
+                    indentOptions = options
+                    textView.applyIndentOptions(options)
+                },
             defaults.publisher(for: .autoIndent, initial: true)
                 .assign(to: \.isAutomaticIndentEnabled, on: self.textView),
             defaults.publisher(for: .trimsWhitespaceOnlyLines, initial: true)
@@ -171,43 +195,47 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
             defaults.publisher(for: .selectionInstanceHighlightDelay, initial: true)
                 .assign(to: \.selectionInstanceHighlightDelay, on: self.textView),
             
-            // observe document setting changes
-            self.document.$syntaxName
-                .sink { [weak self] _ in self?.applySyntax() },
-            self.document.$lineEnding
-                .assign(to: \.lineEnding, on: self.textView),
-            self.document.$mode
-                .map(ModeManager.shared.setting(for:))
-                .sink { [weak self] in self?.textView.applyMode($0) },
-            
             // observe text orientation for line number view
             self.textView.publisher(for: \.layoutOrientation, options: .initial)
-                .sink { [weak self] orientation in
-                    (self?.view as? NSStackView)?.orientation = switch orientation {
-                        case .horizontal: .horizontal
-                        case .vertical: .vertical
-                        @unknown default: fatalError()
-                    }
-                    self?.lineNumberView.orientation = orientation
+                .sink { [weak scrollView] orientation in
+                    scrollView?.hasVerticalRuler = (orientation != .vertical)
+                    scrollView?.hasHorizontalRuler = (orientation == .vertical)
                 },
             
-            // let accessory views' position follow the writing direction
+            // let line number view's position follow the writing direction
             self.textView.publisher(for: \.baseWritingDirection, options: .initial)
                 .removeDuplicates()
                 .map { ($0 == .rightToLeft) ? NSUserInterfaceLayoutDirection.rightToLeft : .leftToRight }
-                .sink { [weak self] direction in
-                    self?.view.userInterfaceLayoutDirection = direction
-                    (self?.textView.enclosingScrollView as? BidiScrollView)?.contentDirection = direction
-                    self?.lineNumberView.layoutDirection = direction
-                },
+                .assign(to: \.contentDirection, on: self.scrollView),
         ]
         
-        if #unavailable(macOS 26) {
-            // toggle visibility of the separator of the line number view
-            UserDefaults.standard.publisher(for: .showLineNumberSeparator, initial: true)
-                .assign(to: \.drawsSeparator, on: self.lineNumberView)
-                .store(in: &observers)
-        }
+        // apply initial document settings immediately
+        let mode = self.document.mode
+        self.textView.applySyntax(self.document.syntaxController.syntax)
+        self.textView.lineEnding = self.document.lineEnding
+        self.textView.applyMode(ModeManager.shared.setting(for: mode))
+        
+        // observe document setting changes
+        self.documentObservers = [
+            Task { [textView, document] in
+                for await _ in Observations({ document.syntaxName }) {
+                    textView.applySyntax(document.syntaxController.syntax)
+                }
+            },
+            Task { [textView, document] in
+                for await lineEnding in Observations({ document.lineEnding }) {
+                    textView.lineEnding = lineEnding
+                }
+            },
+            Task { [textView, document] in
+                // skip the mode already applied above so as not to override the editor states set afterward
+                for await modeName in Observations({ document.mode }).drop(while: { $0 == mode }) {
+                    let setting = ModeManager.shared.setting(for: modeName)
+                    indentOptions = setting.indentOptions
+                    textView.applyMode(setting)
+                }
+            },
+        ]
     }
     
     
@@ -274,20 +302,23 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
     }
     
     
-    func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
+    func textView(_ textView: NSTextView, shouldChangeTextInRanges affectedRanges: [NSValue], replacementStrings: [String]?) -> Bool {
         
-        if textView.undoManager?.isUndoing == true { return true }  // = undo
+        // restore previously accepted text without normalizing it again
+        if let undoManager = textView.undoManager, undoManager.isUndoing || undoManager.isRedoing {
+            return true
+        }
         
         guard let textView = textView as? EditorTextView else { return true }
         
         if textView.isApprovedTextChange { return true }
         
         // standardize line endings to the document line ending
-        if let replacementString,  // = only attributes changed
-           replacementString.lineEndingRanges().contains(where: { $0.value != textView.lineEnding })
+        if let replacementStrings,  // = only attributes changed
+           replacementStrings.contains(where: { $0.lineEndingRanges().contains { $0.value != textView.lineEnding } })
         {
-            return !textView.replace(with: replacementString.replacingLineEndings(with: textView.lineEnding),
-                                     range: affectedCharRange, selectedRange: nil)
+            return !textView.replace(with: replacementStrings.map { $0.replacingLineEndings(with: textView.lineEnding) },
+                                     ranges: affectedRanges.map(\.rangeValue), selectedRanges: nil)
         }
         
         return true
@@ -297,10 +328,10 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
     func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
         
         // add "Inspect Character" menu item if single character is selected
-        if self.textView.selectsSingleCharacter == true {
-            menu.insertItem(.init(title: String(localized: "Inspect Character", table: "MainMenu"),
+        if self.textView.selectsSingleCharacter {
+            menu.insertItem(.init(title: String(localized: "Inspect Character", table: "MainMenu", comment: "verb; menu item"),
                                   systemImage: "character.bubble",
-                                  action: #selector(showSelectionInfo)),
+                                  action: #selector(showSelectionInfo), keyEquivalent: ""),
                             at: 1)
         }
         
@@ -312,6 +343,7 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
         
         guard
             let textView = notification.object as? NSTextView,
+            textView == textView.window?.firstResponder,
             !textView.hasMarkedText()
         else { return }
         
@@ -325,22 +357,17 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
     @IBAction func gotoLocation(_ sender: Any?) {
         
         let textView = self.textView
-        let string = textView.string
-        let lineNumber = string.lineNumber(at: textView.selectedRange.location)
-        let lineCount = (string as NSString).substring(with: textView.selectedRange).numberOfLines
-        let lineRange = FuzzyRange(location: lineNumber, length: lineCount)
         
-        let view = GoToLineView(lineRange: lineRange) { lineRange in
-            guard let range = textView.string.rangeForLine(in: lineRange) else { return false }
-            
-            textView.select(range: range)
-            
-            return true
+        self.view.window?.beginSheet {
+            GoToLineView { lineRange in
+                guard let range = textView.string.rangeForLine(in: lineRange) else { return false }
+                
+                textView.select(range: range)
+                
+                return true
+            }
+            .scenePadding()
         }
-        let viewController = NSHostingController(rootView: view)
-        viewController.rootView.dismiss = { [weak viewController] in viewController?.dismiss(nil) }
-        
-        self.presentAsSheet(viewController)
     }
     
     
@@ -355,6 +382,7 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
             
             textView.replace(with: String(character), range: textView.rangeForUserTextChange, selectedRange: nil)
         }
+        .scenePadding()
         let viewController = NSHostingController(rootView: view)
         viewController.view.frame.size = viewController.view.intrinsicContentSize
         
@@ -374,14 +402,13 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
             return self.dismissAdvancedCharacterCounter()
         }
         
-        // show counter
-        let sheetView = CharacterCountOptionsSheetView { [weak self] in
-            self?.showAdvancedCharacterCounter()
+        // present option sheet
+        self.view.window?.beginSheet {
+            CharacterCountOptionsSheetView { [weak self] in
+                self?.showAdvancedCharacterCounter()
+            }
+            .scenePadding()
         }
-        let optionViewController = NSHostingController(rootView: sheetView)
-        optionViewController.rootView.dismiss = { [weak optionViewController] in optionViewController?.dismiss(nil) }
-        
-        self.presentAsSheet(optionViewController)
     }
     
     
@@ -393,10 +420,10 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
             let character = self.textView.selectedString.first
         else { return assertionFailure() }
         
-        let characterInfo = CharacterInfo(character: character)
+        let view = NSHostingView(rootView: CharacterInspectorView(character).padding(14))
+        view.frame.size = view.intrinsicContentSize
         let popoverController = DetachablePopoverViewController()
-        popoverController.view = NSHostingView(rootView: CharacterInspectorView(info: characterInfo))
-        popoverController.view.frame.size = popoverController.view.intrinsicContentSize
+        popoverController.view = view
         
         let textView = self.textView
         let positioningRect = textView.boundingRect(for: textView.selectedRange)?.insetBy(dx: -4, dy: -4) ?? .zero
@@ -404,16 +431,6 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
         textView.scrollRangeToVisible(textView.selectedRange)
         textView.showFindIndicator(for: textView.selectedRange)
         self.present(popoverController, asPopoverRelativeTo: positioningRect, of: textView, preferredEdge: .minY, behavior: .semitransient)
-    }
-    
-    
-    // MARK: Public Methods
-    
-    /// The visibility of the line number view.
-    var showsLineNumber: Bool {
-        
-        get { self.lineNumberView.isHidden == false }
-        set { self.lineNumberView.isHidden = !newValue }
     }
     
     
@@ -427,23 +444,10 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
             .filter { counter.statusBarRequirements.contains($0.counterTypes) }
             .compactMap { type in
                 counter.result.formattedValue(type: type, forAccessibility: true)
-                    .map { "\(type.label): \($0)" }
+                    .map { "\(String(localized: type.label)): \($0)" }
             }
         
         return components.isEmpty ? nil : components.joined(separator: ", ")
-    }
-    
-    
-    /// Applies syntax to the inner text view.
-    private func applySyntax() {
-        
-        let syntax = self.document.syntaxController.syntax
-        self.textView.commentDelimiters = syntax.commentDelimiters
-        self.textView.indentTokens = syntax.indentation.blockDelimiters.compactMap {
-            IndentToken(begin: $0.begin, end: $0.end, ignoreCase: $0.ignoreCase)
-        }
-        self.textView.quoteDelimiters = syntax.stringDelimiters + syntax.characterDelimiters
-        self.textView.syntaxCompletionWords = syntax.completionWords
     }
     
     
@@ -459,7 +463,6 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
         }
         let viewController = NSHostingController(rootView: rootView)
         viewController.sizingOptions = .preferredContentSize
-        viewController.rootView.dismiss = { [weak viewController] in viewController?.dismiss(nil) }
         
         let positioningRect = textView.boundingRect(for: textView.selectedRange)?.insetBy(dx: -1, dy: -1) ?? .zero
         
@@ -471,16 +474,7 @@ final class EditorTextViewController: NSViewController, NSServicesMenuRequestor,
     /// Hides the existing advanced character counter.
     private func dismissAdvancedCharacterCounter() {
         
-        guard let counterView = self.advancedCounterView else { return assertionFailure() }
-        
-        NSAnimationContext.runAnimationGroup { _ in
-            counterView.animator().alphaValue = 0
-        } completionHandler: {
-            Task { @MainActor in
-                counterView.removeFromSuperview()
-            }
-        }
-        
+        self.advancedCounterView?.animator().removeFromSuperview()
         self.invalidateRestorableState()
     }
     
@@ -518,12 +512,12 @@ extension EditorTextViewController: NSUserInterfaceValidations {
                 return self.textView.isEditable
             case #selector(toggleAdvancedCounter):
                 (item as? NSMenuItem)?.title = (self.advancedCounterView == nil)
-                    ? String(localized: "Advanced Character Count…", table: "AdvancedCharacterCount", comment: "menu item")
-                    : String(localized: "Stop Advanced Character Count", table: "AdvancedCharacterCount", comment: "menu item")
+                    ? String(localized: "Advanced Character Count…", table: "AdvancedCharacterCount", comment: "noun; menu item; opens options for advanced character counting")
+                    : String(localized: "Stop Advanced Character Count", table: "AdvancedCharacterCount", comment: "verb; menu item")
                 return true
                 
             case #selector(showSelectionInfo):
-                return self.textView.selectsSingleCharacter == true
+                return self.textView.selectsSingleCharacter
                 
             case nil:
                 return false
@@ -600,13 +594,28 @@ extension EditorTextViewController: NSFontChanging {
 
 private extension EditorTextView {
     
+    /// Applies the given syntax settings.
+    ///
+    /// - Parameter syntax: The syntax to apply.
+    func applySyntax(_ syntax: Syntax) {
+        
+        self.commentDelimiters = syntax.commentDelimiters
+        self.indentTokens = syntax.indentation.blockDelimiters.compactMap {
+            IndentToken(begin: $0.begin, end: $0.end, ignoreCase: $0.ignoreCase)
+        }
+        self.quoteDelimiters = syntax.stringDelimiters + syntax.characterDelimiters
+        self.syntaxCompletionWords = syntax.completionWords
+    }
+    
+    
     /// Updates the settings for the given mode.
     ///
     /// - Parameter mode: The mode options to apply.
     func applyMode(_ mode: ModeOptions) {
         
-        self.defaultFontType = mode.fontType
         self.setFont(type: mode.fontType)
+        
+        self.applyIndentOptions(mode.indentOptions)
         
         self.smartInsertDeleteEnabled = mode.smartInsertDelete
         self.isAutomaticDashSubstitutionEnabled = mode.automaticDashSubstitution
@@ -622,6 +631,21 @@ private extension EditorTextView {
         self.completionWordTypes = mode.completionWordTypes
         self.isAutomaticCompletionEnabled = mode.automaticCompletion && !mode.completionWordTypes.isEmpty
     }
+    
+    
+    /// Applies the given indentation settings, falling back to the default settings.
+    ///
+    /// - Parameter options: The indentation settings to apply.
+    func applyIndentOptions(_ options: ModeOptions.IndentOptions?) {
+        
+        if let options {
+            self.isAutomaticTabExpansionEnabled = options.expandsTab
+            self.tabWidth = options.width
+        } else {
+            self.isAutomaticTabExpansionEnabled = UserDefaults.standard[.autoExpandTab]
+            self.tabWidth = UserDefaults.standard[.tabWidth]
+        }
+    }
 }
 
 
@@ -629,6 +653,7 @@ private extension EditorTextView {
 
 private extension MultiCursorEditing {
     
+    /// Whether only a single character is selected.
     var selectsSingleCharacter: Bool {
         
         !self.hasMultipleInsertions && self.selectedString.compareCount(with: 1) == .equal

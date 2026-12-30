@@ -35,37 +35,34 @@ struct SyntaxMetadataEditView: View {
     
     var body: some View {
         
-        VStack {
-            Form {
-                TextField(String(localized: "Version:", table: "SyntaxEditor", comment: "label"),
-                          text: $metadata.version ?? "")
-                TextField(String(localized: "Last Modified:", table: "SyntaxEditor", comment: "label"),
-                          text: $metadata.lastModified ?? "")
-                LabeledContent(String(localized: "Distribution URL:", table: "SyntaxEditor", comment: "label")) {
-                    InsetTextField(text: $metadata.distributionURL ?? "")
-                        .inset(.trailing, 32)
-                        .overlay(alignment: .trailing) {
-                            LinkButton(url: self.metadata.distributionURL ?? "")
-                                .foregroundStyle(.secondary)
-                                .padding(.trailing, 4)
-                        }
-                        .textContentType(.URL)
-                }
-                TextField(String(localized: "Author:", table: "SyntaxEditor", comment: "label"),
-                          text: $metadata.author ?? "")
-                TextField(String(localized: "License:", table: "SyntaxEditor", comment: "label"),
-                          text: $metadata.license ?? "")
-                TextField(String(localized: "Description:", table: "SyntaxEditor", comment: "label"),
-                          text: $metadata.description ?? "", axis: .vertical)
-                .lineLimit(5, reservesSpace: true)
+        Form {
+            TextField(.init("Version:", table: "SyntaxEditor"),
+                      text: $metadata.version ?? "")
+            TextField(.init("Last Modified:", table: "SyntaxEditor"),
+                      text: $metadata.lastModified ?? "")
+            LabeledContent(.init("Distribution URL:", table: "SyntaxEditor")) {
+                InsetTextField(text: $metadata.distributionURL ?? "")
+                    .inset(.trailing, 32)
+                    .overlay(alignment: .trailing) {
+                        LinkButton(url: self.metadata.distributionURL ?? "")
+                            .padding(.trailing, 4)
+                    }
             }
-            Spacer()
-            HStack {
-                Spacer()
-                HelpLink(anchor: "syntax_metadata_settings")
-            }
+            .offset(y: 2)  // workaround for inconsistent alignment with LabeledContent (2026-08, macOS 26–27)
+            TextField(.init("Author:", table: "SyntaxEditor"),
+                      text: $metadata.author ?? "")
+            TextField(.init("License:", table: "SyntaxEditor"),
+                      text: $metadata.license ?? "")
+            TextField(.init("Description:", table: "SyntaxEditor"),
+                      text: $metadata.description ?? "", axis: .vertical)
+            .lineLimit(5, reservesSpace: true)
         }
-        .scenePadding()
+        
+        Spacer()
+        HStack {
+            Spacer()
+            HelpLink(anchor: "syntax_metadata_settings")
+        }
     }
 }
 
@@ -73,5 +70,8 @@ struct SyntaxMetadataEditView: View {
 // MARK: - Preview
 
 #Preview {
-    SyntaxMetadataEditView(metadata: .constant(.init()))
+    @Previewable @State var metadata = SyntaxObject.Metadata()
+    
+    SyntaxMetadataEditView(metadata: $metadata)
+        .scenePadding()
 }

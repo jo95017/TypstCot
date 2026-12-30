@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2022-2025 1024jp
+//  © 2022-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -29,7 +29,7 @@ struct CharacterCountOptionsSheetView: View {
     
     var completionHandler: () -> Void
     
-    var dismiss: () -> Void = { }
+    @Environment(\.dismiss) private var dismiss
     
     
     // MARK: View
@@ -39,22 +39,12 @@ struct CharacterCountOptionsSheetView: View {
         VStack {
             CharacterCountOptionsView()
             
-            HStack {
-                HelpLink(anchor: "howto_count_characters")
-                
-                Spacer()
-                
-                SubmitButtonGroup(String(localized: "Start", table: "AdvancedCharacterCount", comment: "button label")) {
-                    self.completionHandler()
-                    self.dismiss()
-                } cancelAction: {
-                    self.dismiss()
-                }
+            SubmitButtonGroup(.init("Start", table: "AdvancedCharacterCount", comment: "verb; button"), helpAnchor: "howto_count_characters") {
+                self.completionHandler()
+                self.dismiss()
             }
             .padding(.top)
         }
-        .fixedSize()
-        .scenePadding()
     }
 }
 
@@ -63,4 +53,5 @@ struct CharacterCountOptionsSheetView: View {
 
 #Preview {
     CharacterCountOptionsSheetView { }
+        .scenePadding()
 }

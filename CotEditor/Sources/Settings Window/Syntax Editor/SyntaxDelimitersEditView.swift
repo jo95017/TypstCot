@@ -49,13 +49,13 @@ struct SyntaxDelimitersEditView: View {
                 
                 HStack(alignment: .firstTextBaseline, spacing: 20) {
                     VStack(alignment: .leading) {
-                        Text("Inline comment:", tableName: "SyntaxEditor", comment: "label")
+                        Text("Inline comment:", tableName: "SyntaxEditor", comment: "noun; a type of comment")
                             .accessibilityAddTraits(.isHeader)
                         InlineCommentsEditView(items: $inlineComments)
                     }.accessibilityElement(children: .contain)
                     
                     VStack(alignment: .leading) {
-                        Text("Block comment:", tableName: "SyntaxEditor", comment: "label")
+                        Text("Block comment:", tableName: "SyntaxEditor", comment: "noun; a type of comment")
                             .accessibilityAddTraits(.isHeader)
                         BlockCommentsEditView(items: $blockComments)
                     }.accessibilityElement(children: .contain)
@@ -68,7 +68,7 @@ struct SyntaxDelimitersEditView: View {
                     .fontWeight(.semibold)
                     .padding(.bottom, 2)
                 
-                Text("String delimiters:", tableName: "SyntaxEditor", comment: "label")
+                Text("String delimiters:", tableName: "SyntaxEditor", comment: "noun; delimiters indicating string type")
                     .accessibilityAddTraits(.isHeader)
                 StringDelimitersEditView(items: $stringDelimiters)
             }
@@ -79,7 +79,7 @@ struct SyntaxDelimitersEditView: View {
                     .fontWeight(.semibold)
                     .padding(.bottom, 2)
                 
-                Text("Character delimiters:", tableName: "SyntaxEditor", comment: "label")
+                Text("Character delimiters:", tableName: "SyntaxEditor", comment: "noun; delimiters indicating character type")
                     .accessibilityAddTraits(.isHeader)
                 CharacterDelimitersEditView(items: $characterDelimiters)
             }
@@ -90,7 +90,7 @@ struct SyntaxDelimitersEditView: View {
                     .fontWeight(.semibold)
                     .padding(.bottom, 2)
                 
-                Text("Block delimiters:", tableName: "SyntaxEditor", comment: "label")
+                Text("Block delimiters:", tableName: "SyntaxEditor", comment: "noun; delimiters indicating block")
                     .accessibilityAddTraits(.isHeader)
                 BlockEditView(items: $indentations)
                 Text("The block delimiters are used for automatic indentation while typing.", tableName: "SyntaxEditor")
@@ -112,7 +112,6 @@ struct SyntaxDelimitersEditView: View {
                 HelpLink(anchor: "syntax_delimiter_settings")
             }
         }
-        .scenePadding()
     }
 }
 
@@ -132,11 +131,11 @@ private struct InlineCommentsEditView: View {
     var body: some View {
         
         Table($items, selection: $selection) {
-            TableColumn(String(localized: "Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.begin, label: EmptyView.init)
                     .focused($focusedField, equals: item.id)
             }
-            TableColumn(String(localized: "Line Start Only", table: "SyntaxEditor", comment: "table column header, keep short")) { $item in
+            TableColumn(.init("Line Start Only", table: "SyntaxEditor", comment: "table column header; keep short")) { $item in
                 Toggle(isOn: $item.value.leadingOnly, label: EmptyView.init)
             }
             .alignment(.center)
@@ -145,11 +144,8 @@ private struct InlineCommentsEditView: View {
         .border(Color(nsColor: .gridColor))
         .frame(height: 100)
         
-        HStack {
-            AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
-                self.focusedField = item.id
-            }
-            ItemCountView(count: self.items.count)
+        AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
+            self.focusedField = item.id
         }
     }
 }
@@ -168,22 +164,15 @@ private struct BlockCommentsEditView: View {
     var body: some View {
         
         Table($items, selection: $selection) {
-            TableColumn(String(localized: "Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.begin, label: EmptyView.init)
                     .focused($focusedField, equals: item.id)
             }
-            TableColumn(String(localized: "End String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("End String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.end, label: EmptyView.init)
             }
-            TableColumn(String(localized: "Nest", table: "SyntaxEditor", comment: "table column header, keep short")) { $item in
-                Toggle(isOn: $item.value.isNestable, label: EmptyView.init)
-                    .onChange(of: item.value.isNestable) { _, newValue in
-                        guard self.selection.contains(item.id) else { return }
-                        $items
-                            .filter(with: self.selection)
-                            .filter { $0.id != item.id }
-                            .forEach { $0.value.isNestable.wrappedValue = newValue }
-                    }
+            TableColumn(.init("Nest", table: "SyntaxEditor", comment: "verb; table column header; allow nested block comments; keep short")) { $item in
+                Toggle(isOn: $items.selectionBinding(for: $item, selection: $selection, keyPath: \.value.isNestable), label: EmptyView.init)
             }
             .alignment(.center)
         }
@@ -191,11 +180,8 @@ private struct BlockCommentsEditView: View {
         .border(Color(nsColor: .gridColor))
         .frame(height: 100)
         
-        HStack {
-            AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
-                self.focusedField = item.id
-            }
-            ItemCountView(count: self.items.count)
+        AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
+            self.focusedField = item.id
         }
     }
 }
@@ -216,35 +202,28 @@ private struct StringDelimitersEditView: View {
     var body: some View {
         
         Table($items, selection: $selection) {
-            TableColumn(String(localized: "Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.begin, label: EmptyView.init)
                     .focused($focusedField, equals: item.id)
             }
-            TableColumn(String(localized: "End String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("End String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.end, label: EmptyView.init)
             }
-            TableColumn(String(localized: "Prefixes", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Prefixes", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(value: $item.value.prefixes ?? [], format: .csv(omittingEmptyItems: true), label: EmptyView.init)
             }
-            TableColumn(String(localized: "Multiline", table: "SyntaxEditor", comment: "table column header, keep short")) { $item in
-                Toggle(isOn: $item.value.isMultiline, label: EmptyView.init)
-                    .onChange(of: item.value.isMultiline) { _, newValue in
-                        guard self.selection.contains(item.id) else { return }
-                        $items
-                            .filter(with: self.selection)
-                            .filter { $0.id != item.id }
-                            .forEach { $0.value.isMultiline.wrappedValue = newValue }
-                    }
+            TableColumn(.init("Multiline", table: "SyntaxEditor", comment: "table column header, keep short")) { $item in
+                Toggle(isOn: $items.selectionBinding(for: $item, selection: $selection, keyPath: \.value.isMultiline), label: EmptyView.init)
             }
             .alignment(.center)
-            TableColumn(String(localized: "Escape Character", defaultValue: "Escape Character", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Escape Character", defaultValue: "Escape Character", table: "SyntaxEditor", comment: "noun; table column header")) { $item in
                 let binding = Binding<String>(
                     get: { item.value.escapeCharacter.map(String.init) ?? "" },
                     set: { item.value.escapeCharacter = $0.first }
                 )
                 TextField(text: binding, label: EmptyView.init)
             }
-            TableColumn(String(localized: "Description", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Description", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.description ?? "", label: EmptyView.init)
             }
         }
@@ -252,11 +231,8 @@ private struct StringDelimitersEditView: View {
         .border(Color(nsColor: .gridColor))
         .frame(height: 100)
         
-        HStack {
-            AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
-                self.focusedField = item.id
-            }
-            ItemCountView(count: self.items.count)
+        AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
+            self.focusedField = item.id
         }
     }
 }
@@ -277,21 +253,21 @@ private struct CharacterDelimitersEditView: View {
     var body: some View {
         
         Table($items, selection: $selection) {
-            TableColumn(String(localized: "Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.begin, label: EmptyView.init)
                     .focused($focusedField, equals: item.id)
             }
-            TableColumn(String(localized: "End String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("End String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.end, label: EmptyView.init)
             }
-            TableColumn(String(localized: "Escape Character", defaultValue: "Escape Character", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Escape Character", defaultValue: "Escape Character", table: "SyntaxEditor", comment: "table column header")) { $item in
                 let binding = Binding<String>(
                     get: { item.value.escapeCharacter.map(String.init) ?? "" },
                     set: { item.value.escapeCharacter = $0.first }
                 )
                 TextField(text: binding, label: EmptyView.init)
             }
-            TableColumn(String(localized: "Description", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Description", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.description ?? "", label: EmptyView.init)
             }
         }
@@ -299,11 +275,8 @@ private struct CharacterDelimitersEditView: View {
         .border(Color(nsColor: .gridColor))
         .frame(height: 100)
         
-        HStack {
-            AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
-                self.focusedField = item.id
-            }
-            ItemCountView(count: self.items.count)
+        AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
+            self.focusedField = item.id
         }
     }
 }
@@ -324,27 +297,21 @@ private struct BlockEditView: View {
     var body: some View {
         
         Table($items, selection: $selection) {
-            TableColumn(String(localized: "IC", table: "SyntaxEditor", comment: "table column header (IC for Ignore Case)")) { $item in
-                Toggle(isOn: $item.value.ignoreCase, label: EmptyView.init)
-                    .help(String(localized: "Ignore Case", table: "SyntaxEditor", comment: "tooltip for IC checkbox"))
-                    .onChange(of: item.value.ignoreCase) { _, newValue in
-                        guard self.selection.contains(item.id) else { return }
-                        $items
-                            .filter(with: self.selection)
-                            .filter { $0.id != item.id }
-                            .forEach { $0.value.ignoreCase.wrappedValue = newValue }
-                    }
+            TableColumn(.init("IC", table: "SyntaxEditor", comment: "table column header (IC for Ignore Case)")) { $item in
+                Toggle(isOn: $items.selectionBinding(for: $item, selection: $selection, keyPath: \.value.ignoreCase), label: EmptyView.init)
+                    .help(.init("Ignore Case", table: "SyntaxEditor", comment: "tooltip for IC checkbox"))
+                    .accessibilityLabel(.init("Ignore Case", table: "SyntaxEditor", comment: "tooltip for IC checkbox"))
             }
             .width(34)
             .alignment(.center)
-            TableColumn(String(localized: "Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Begin String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.begin, label: EmptyView.init)
                     .focused($focusedField, equals: item.id)
             }
-            TableColumn(String(localized: "End String", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("End String", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.end ?? "", label: EmptyView.init)
             }
-            TableColumn(String(localized: "Description", table: "SyntaxEditor", comment: "table column header")) { $item in
+            TableColumn(.init("Description", table: "SyntaxEditor", comment: "table column header")) { $item in
                 TextField(text: $item.value.description ?? "", label: EmptyView.init)
             }
         }
@@ -352,11 +319,8 @@ private struct BlockEditView: View {
         .border(Color(nsColor: .gridColor))
         .frame(height: 100)
         
-        HStack {
-            AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
-                self.focusedField = item.id
-            }
-            ItemCountView(count: self.items.count)
+        AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
+            self.focusedField = item.id
         }
     }
 }
@@ -378,4 +342,5 @@ private struct BlockEditView: View {
         characterDelimiters: $characterDelimiters,
         indentations: $indentations
     )
+    .scenePadding()
 }

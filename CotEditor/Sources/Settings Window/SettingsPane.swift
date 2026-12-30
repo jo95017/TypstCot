@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2023-2025 1024jp
+//  © 2023-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -35,8 +35,11 @@ enum SettingsPane: String, ControlUI.SettingsPane {
     case mode
     case format
     case snippets
-    case keyBindings
-    case donation
+    case shortcuts
+    case integration
+    
+    
+    static let width: Double = 580
     
     
     /// The localized label.
@@ -71,13 +74,13 @@ enum SettingsPane: String, ControlUI.SettingsPane {
                 String(localized: "SettingsPane.snippets.label",
                        defaultValue: "Snippets",
                        table: "Settings")
-            case .keyBindings:
-                String(localized: "SettingsPane.keyBindings.label",
-                       defaultValue: "Key Bindings",
+            case .shortcuts:
+                String(localized: "SettingsPane.shortcuts.label",
+                       defaultValue: "Shortcuts",
                        table: "Settings")
-            case .donation:
-                String(localized: "SettingsPane.donation.label",
-                       defaultValue: "Donation",
+            case .integration:
+                String(localized: "SettingsPane.integration.label",
+                       defaultValue: "Integration",
                        table: "Settings")
         }
     }
@@ -94,8 +97,8 @@ enum SettingsPane: String, ControlUI.SettingsPane {
             case .mode: "switch.2"
             case .format: "text.document"
             case .snippets: "text.viewfinder"
-            case .keyBindings: "keyboard"
-            case .donation: "mug"
+            case .shortcuts: "keyboard"
+            case .integration: "apple.terminal.fill"
         }
     }
     
@@ -111,8 +114,8 @@ enum SettingsPane: String, ControlUI.SettingsPane {
             case .mode: ModeSettingsView()
             case .format: FormatSettingsView()
             case .snippets: SnippetsSettingsView()
-            case .keyBindings: KeyBindingsSettingsView()
-            case .donation: DonationSettingsView()
+            case .shortcuts: ShortcutsSettingsView()
+            case .integration: IntegrationSettingsView()
         }
     }
 }

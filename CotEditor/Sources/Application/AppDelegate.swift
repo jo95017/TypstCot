@@ -26,17 +26,12 @@
 
 import AppKit
 import SwiftUI
-import Combine
 import OSLog
 import ControlUI
 import Defaults
 import FileEncoding
 import LineEnding
 import StringUtils
-
-@available(macOS, deprecated: 26)
-let isLiquidGlass = if #available(macOS 26, *) { true } else { false }
-
 
 extension Logger {
     
@@ -59,7 +54,6 @@ extension Logger {
 @MainActor @objc protocol SyntaxChanging: AnyObject {
     
     func changeSyntax(_ sender: NSMenuItem)
-    func recolorAll(_ sender: Any?)
 }
 
 
@@ -72,7 +66,7 @@ extension Logger {
 
 
 @main
-@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSUserInterfaceValidations {
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     
     // MARK: Enums
     
@@ -98,14 +92,12 @@ extension Logger {
     
     // MARK: Private Properties
     
-    private var isSettingsImporterPresented = false
-    
-    private var menuUpdateObservers: Set<AnyCancellable> = []
+    private var menuUpdateObservers: [Task<Void, Never>] = []
     
     private lazy var settingsWindowController = SettingsWindowController<SettingsPane>()
     private weak var aboutPanel: NSPanel?
     private weak var whatsNewPanel: NSPanel?
-    private weak var exportSettingsPanel: NSPanel?
+    private weak var donationPanel: NSPanel?
     
     @IBOutlet private weak var encodingsMenu: NSMenu?
     @IBOutlet private weak var syntaxesMenu: NSMenu?
@@ -126,7 +118,6 @@ extension Logger {
             .compactMapValues(\.self)
             .mapKeys(\.rawValue)
         UserDefaults.standard.register(defaults: defaults)
-        NSUserDefaultsController.shared.initialValues = defaults
     }
     
     
@@ -134,19 +125,31 @@ extension Logger {
     
     func applicationWillFinishLaunching(_ notification: Notification) {
         
-        // -> Setting `automaticTerminationSupportEnabled` programmatically doesn't appear to be working.
-        //    (2024-11, macOS 15.1, FB15979536)
-        ProcessInfo.processInfo.automaticTerminationSupportEnabled = true
-        if Document.autosavesInPlace {
+        if TextDocument.autosavesInPlace {
             ProcessInfo.processInfo.enableSuddenTermination()
         }
         
-        // migrate syntax definitions to the format in CotEditor 7.0.0 (2026)
-        if let lastVersion = UserDefaults.standard[.lastVersion].flatMap(Int.init), lastVersion < 809 {
-            do {
-                try SyntaxManager.shared.migrateUserSettings()
-            } catch {
-                Logger.app.error("Failed syntax definition migration: \(error)")
+        if let lastVersion = UserDefaults.standard[.lastVersion].flatMap(Int.init) {
+            // migrate syntax definitions to the format in CotEditor 7.0.0 (2026-04)
+            if lastVersion < 809 {
+                do {
+                    try SyntaxManager.shared.migrateUserSettings()
+                } catch {
+                    Logger.app.error("Failed syntax definition migration: \(error)")
+                }
+            }
+            
+            // reset toolbar customization in CotEditor 7.1.0 (2026-08)
+            if lastVersion < 844 {
+                for identifier in ["Document", "DirectoryDocument"] {
+                    let key = "NSToolbar Configuration " + identifier
+                    guard
+                        var dictionary = UserDefaults.standard.dictionary(forKey: key),
+                        dictionary.removeValue(forKey: "TB Item Identifiers") != nil
+                    else { continue }
+                    
+                    UserDefaults.standard.set(dictionary, forKey: key)
+                }
             }
         }
         
@@ -155,14 +158,16 @@ extension Logger {
         self.prepareMainMenu()
         
         #if SPARKLE
-        UpdaterManager.shared.setup()
+        UpdaterManager.shared.addCheckForUpdatesMenuItem()
         #endif
     }
     
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         
+        RemoteEditingController.shared.start()
         KeyBindingManager.shared.applyShortcutsToMainMenu()
+        CloudSettingsManager.shared.start()
         
         NSApp.servicesProvider = ServicesProvider()
         NSApp.registerServicesMenuSendTypes([.fileURL], returnTypes: [])
@@ -177,14 +182,31 @@ extension Logger {
         
         // store the latest version
         // -> Migration processes should be completed up to this point.
-        let thisVersion = Bundle.main.bundleVersion
+        let thisVersion = Bundle.main.bundleVersion!
         if lastVersion == nil || Int(thisVersion)! > lastVersion! {
             UserDefaults.standard[.lastVersion] = thisVersion
         }
     }
     
     
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        
+        CloudSettingsManager.shared.savePendingChanges()
+        
+        guard CloudSettingsManager.shared.hasPendingSave else { return .terminateNow }
+        
+        Task {
+            await CloudSettingsManager.shared.flush()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        
+        return .terminateLater
+    }
+    
+    
     func applicationWillTerminate(_ notification: Notification) {
+        
+        RemoteEditingController.shared.removeUnusedWorkingCopies()
         
         if self.needsRelaunch {
             NSApp.relaunch()
@@ -284,18 +306,6 @@ extension Logger {
     
     // MARK: Action Messages
     
-    func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
-        
-        switch item.action {
-            case #selector(importSettings):
-                return !self.isSettingsImporterPresented
-            default: break
-        }
-        
-        return true
-    }
-    
-    
     /// Activates self and perform New menu action (from Dock menu).
     @IBAction func newDocumentActivatingApplication(_ sender: Any?) {
         
@@ -307,20 +317,20 @@ extension Logger {
     /// Shows the about panel.
     @IBAction func showAboutPanel(_ sender: Any?) {
         
-        let panel = self.aboutPanel ?? NSPanel(view: AboutView(), title: String(localized: "About \(Bundle.main.bundleName)", table: "About", comment: "%@ is app name"))
-        panel.makeKeyAndOrderFront(sender)
-        
+        let panel = self.aboutPanel ?? NSPanel(view: AboutView(), title: String(localized: "About \(Bundle.main.bundleName)", table: "About", comment: "window title; %@ is app name"))
         self.aboutPanel = panel
+        
+        panel.makeKeyAndOrderFront(sender)
     }
     
     
     /// Shows the What's New panel.
     @IBAction func showWhatsNew(_ sender: Any?) {
         
-        let panel = self.whatsNewPanel ?? NSPanel(view: WhatsNewView())
-        panel.makeKeyAndOrderFront(sender)
-        
+        let panel = self.whatsNewPanel ?? NSPanel(view: WhatsNewView(), title: String(localized: "What’s New in CotEditor", table: "WhatsNew", comment: "window title"))
         self.whatsNewPanel = panel
+        
+        panel.makeKeyAndOrderFront(sender)
     }
     
     
@@ -331,51 +341,23 @@ extension Logger {
     }
     
     
-    /// Opens the Export Settings panel.
-    @IBAction func exportSettings(_ sender: Any?) {
+    /// Shows the Donation window.
+    @IBAction func showDonationWindow(_ sender: Any?) {
         
-        let panel = self.exportSettingsPanel ?? NSPanel(
-            view: ExportSettingsView(includedTypes: PortableSettingsDocument.exportableSettings),
-            hidesTitleButtons: true,
-            title: String(localized: "Export Settings", table: "SettingsPorting")
-        )
-        panel.makeKeyAndOrderFront(nil)
-        
-        self.exportSettingsPanel = panel
-    }
-    
-    
-    /// Opens the Import Settings panel.
-    @IBAction func importSettings(_ sender: Any?) {
-        
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.cotSettings]
-        panel.message = String(localized: "Choose a CotEditor settings archive to import.", table: "SettingsPorting")
-        panel.prompt = String(localized: "Action.import.label", defaultValue: "Import")
-        
-        self.isSettingsImporterPresented = true
-        
-        panel.begin { response in
-            self.isSettingsImporterPresented = false
-            
-            guard response == .OK, let url = panel.url else { return }
-            
-            let document: PortableSettingsDocument
-            do {
-                document = try PortableSettingsDocument(contentsOf: url)
-            } catch {
-                NSApp.presentError(error)
-                return
-            }
-            
-            let name = url.deletingPathExtension().lastPathComponent
-            let panel = NSPanel(
-                view: ImportSettingsView(name: name, document: document),
-                hidesTitleButtons: true,
-                title: String(localized: "Import Settings", table: "SettingsPorting")
-            )
-            panel.makeKeyAndOrderFront(nil)
+        let panel: NSPanel
+        if let donationPanel {
+            panel = donationPanel
+        } else {
+            let viewController = NSHostingController(rootView: DonationView().scenePadding())
+            panel = NSPanel(contentViewController: viewController)
+            panel.title = String(localized: "Donation", table: "Donation", comment: "window title")
+            panel.hidesOnDeactivate = false
+            panel.setContentSize(viewController.view.intrinsicContentSize)  // needs for window centering
+            panel.center()
         }
+        self.donationPanel = panel
+        
+        panel.makeKeyAndOrderFront(nil)
     }
     
     
@@ -461,7 +443,7 @@ extension Logger {
         
         // open as document
         do {
-            let document = try (NSDocumentController.shared as! DocumentController).openUntitledDocument(content: report.template, title: report.title, display: true)
+            let document = try (NSDocumentController.shared as! DocumentController).openUntitledDocument(content: report.template, title: report.title)
             document.setSyntax(name: SyntaxName.markdown)
         } catch {
             NSApp.presentError(error)
@@ -475,8 +457,9 @@ extension Logger {
     private func prepareMainMenu() {
         
         assert(NSApp.mainMenu != nil)
+        assert(self.menuUpdateObservers.isEmpty)
         
-        guard self.menuUpdateObservers.isEmpty else { return assertionFailure() }
+        self.syntaxesMenu?.delegate = self
         
         self.updateEncodingMenu(self.encodingsMenu!)
         
@@ -484,39 +467,65 @@ extension Logger {
             let item = NSMenuItem()
             item.title = "\(lineEnding.description) (\(lineEnding.label))"
             item.tag = lineEnding.index
-            item.action = #selector(Document.changeLineEnding(_:))
+            item.action = #selector(TextDocument.changeLineEnding(_:))
             item.isHidden = !lineEnding.isBasic
             item.keyEquivalentModifierMask = lineEnding.isBasic ? [] : [.option]
             
             return item
         }
         
-        SyntaxManager.shared.$settingNames
-            .map { names in
-                let action = #selector((any SyntaxChanging).changeSyntax)
-                let noneItem = NSMenuItem(title: String(localized: "SyntaxName.none", defaultValue: "None"), action: action, keyEquivalent: "")
-                noneItem.representedObject = SyntaxName.none
-                let items = names.map { name in
-                    let item = NSMenuItem(title: name, action: action, keyEquivalent: "")
-                    item.representedObject = name
-                    return item
+        self.menuUpdateObservers = [
+            Task(priority: .medium) { [menu = self.syntaxesMenu!] in
+                for await names in Observations({ SyntaxManager.shared.settingNames }) {
+                    let action = #selector((any SyntaxChanging).changeSyntax)
+                    let noneItem = NSMenuItem(title: String(localized: "SyntaxName.none", defaultValue: "None"), action: action, keyEquivalent: "")
+                    noneItem.representedObject = SyntaxName.none
+                    let items = names.map { name in
+                        let item = NSMenuItem(title: name, action: action, keyEquivalent: "")
+                        item.representedObject = name
+                        return item
+                    }
+                    
+                    menu.items = [
+                        noneItem,
+                        .separator()
+                    ] + items
                 }
-                
-                return [
-                    noneItem,
-                    .separator()
-                ] + items
-            }
-            .assign(to: \.items, on: self.syntaxesMenu!)
-            .store(in: &self.menuUpdateObservers)
-        
-        ThemeManager.shared.$settingNames
-            .map { $0.map { NSMenuItem(title: $0, action: #selector((any ThemeChanging).changeTheme), keyEquivalent: "") } }
-            .assign(to: \.items, on: self.themesMenu!)
-            .store(in: &self.menuUpdateObservers)
+            },
+            
+            Task(priority: .medium) { [menu = self.themesMenu!] in
+                for await names in Observations({ ThemeManager.shared.settingNames }) {
+                    menu.items = names
+                        .map { NSMenuItem(title: $0, action: #selector((any ThemeChanging).changeTheme), keyEquivalent: "") }
+                }
+            },
+            
+            Task(priority: .medium) { [menu = self.multipleReplaceMenu!] in
+                for await names in Observations({ ReplacementManager.shared.settingNames }) {
+                    menu.items = names.map { name in
+                        let item = NSMenuItem()
+                        item.title = name
+                        item.action = #selector(NSTextView.performTextFinderAction)
+                        item.tag = TextFinder.Action.multipleReplace.rawValue
+                        item.representedObject = name
+                        return item
+                    } + [
+                        .separator(),
+                        menu.items.last!,
+                    ]
+                }
+            },
+        ]
         
         SnippetManager.shared.menu = self.snippetMenu!
         ScriptManager.shared.menu = self.scriptMenu!
+        
+        // name the Script menu by its title for VoiceOver, instead of the description of its image
+        if let scriptMenu = self.scriptMenu,
+           let menuItem = scriptMenu.supermenu?.items.first(where: { $0.submenu === scriptMenu })
+        {
+            menuItem.setAccessibilityTitle(menuItem.title)
+        }
         
         // build Unicode normalization menu items
         self.normalizationMenu?.items = (UnicodeNormalizationForm.standardForms + [nil] +
@@ -532,26 +541,6 @@ extension Logger {
             item.toolTip = form.localizedDescription
             return item
         }
-        
-        // build multiple replace menu items
-        ReplacementManager.shared.$settingNames
-            .sink { [weak self] names in
-                guard let menu = self?.multipleReplaceMenu else { return }
-                
-                let manageItem = menu.items.last
-                menu.items = names.map { name in
-                    let item = NSMenuItem()
-                    item.title = name
-                    item.action = #selector(NSTextView.performTextFinderAction)
-                    item.tag = TextFinder.Action.multipleReplace.rawValue
-                    item.representedObject = name
-                    return item
-                } + [
-                    .separator(),
-                    manageItem!,
-                ]
-            }
-            .store(in: &self.menuUpdateObservers)
     }
 }
 
@@ -563,6 +552,16 @@ extension AppDelegate: NSMenuDelegate {
         switch menu {
             case self.encodingsMenu:
                 self.updateEncodingMenu(menu, checksDocument: true)
+            case self.syntaxesMenu:
+                menu.items.forEach { $0.isHidden = false }
+                if NSApp.target(forAction: #selector((any SyntaxChanging).changeSyntax)) == nil {
+                    let hiddenSyntaxes = Set(UserDefaults.standard[.hiddenSyntaxes])
+                    for item in menu.items {
+                        if let name = item.representedObject as? String {
+                            item.isHidden = hiddenSyntaxes.contains(name)
+                        }
+                    }
+                }
             default:
                 break
         }
@@ -582,7 +581,7 @@ extension AppDelegate: NSMenuDelegate {
         var fileEncodings = EncodingManager.shared.fileEncodings
         
         if checksDocument,
-           let document = NSApp.target(forAction: action) as? Document,
+           let document = NSApp.target(forAction: action) as? TextDocument,
            !fileEncodings.contains(document.fileEncoding)
         {
             fileEncodings.insert(contentsOf: [document.fileEncoding, nil], at: 0)
@@ -601,8 +600,9 @@ extension AppDelegate: NSMenuDelegate {
             }
         } + [
             .separator(),
-            NSMenuItem(title: String(localized: "Customize Encodings List…", table: "MainMenu"),
-                       systemImage: "square.and.pencil", action: #selector(showEncodingsListEditor)),
+            NSMenuItem(title: String(localized: "Customize Encodings List…", table: "MainMenu", comment: "verb; menu item"),
+                       systemImage: "square.and.pencil",
+                       action: #selector(showEncodingsListEditor), keyEquivalent: ""),
         ]
     }
 }
@@ -616,9 +616,8 @@ private extension NSPanel {
     ///
     /// - Parameters:
     ///   - view: The SwiftUI view.
-    ///   - hidesTitleButtons: If `true`, the close/miniaturize/zoom buttons are hidden.
     ///   - title: The window title mainly for the accessibility.
-    convenience init(view: some View, hidesTitleButtons: Bool = false, title: String? = nil) {
+    convenience init(view: some View, title: String) {
         
         let viewController = NSHostingController(rootView: view)
         viewController.safeAreaRegions = []
@@ -630,19 +629,7 @@ private extension NSPanel {
         self.titlebarAppearsTransparent = true
         self.hidesOnDeactivate = false
         self.setContentSize(viewController.view.intrinsicContentSize)
-        if #available(macOS 26, *), title == nil {
-            self.toolbar = NSToolbar()
-        }
-        
-        if hidesTitleButtons {
-            self.standardWindowButton(.closeButton)?.isHidden = true
-            self.standardWindowButton(.miniaturizeButton)?.isHidden = true
-            self.standardWindowButton(.zoomButton)?.isHidden = true
-        }
-        
-        if let title {
-            self.title = title
-        }
+        self.title = title
         
         self.center()
     }

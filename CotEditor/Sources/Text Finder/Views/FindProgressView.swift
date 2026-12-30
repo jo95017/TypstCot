@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2014-2025 1024jp
+//  © 2014-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -24,19 +24,17 @@
 //
 
 import SwiftUI
-import Combine
 import TextFind
 
 struct FindProgressView: View {
     
-    var dismiss: () -> Void = { }
+    @Environment(\.dismiss) private var dismiss
     
     @State private var progress: FindProgress
     private var action: TextFind.Action
-    private var label: String
+    private var titleResource: LocalizedStringResource
     
-    private let timer = Timer.publish(every: 0.1, tolerance: 0.1, on: .main, in: .common).autoconnect()
-    @State private var description: String = ""
+    @State private var description: LocalizedStringResource?
     
     
     // MARK: View
@@ -44,16 +42,16 @@ struct FindProgressView: View {
     /// Initializes a view from a storyboard with given progress instance.
     ///
     /// - Parameters:
-    ///   - label: The text to display as the label of the indicator.
+    ///   - titleResource: Text resource for the progress view's localized title that describes the task in progress.
     ///   - progress: The progress instance to indicate.
     ///   - action: The find action type for count results in the description.
-    init(_ label: String, progress: FindProgress, action: TextFind.Action) {
+    init(_ titleResource: LocalizedStringResource, progress: FindProgress, action: TextFind.Action) {
         
         assert(!progress.state.isTerminated)
         
         self.progress = progress
         self.action = action
-        self.label = label
+        self.titleResource = titleResource
     }
     
     
@@ -61,27 +59,30 @@ struct FindProgressView: View {
         
         HStack {
             ProgressView(value: self.progress.fractionCompleted) {
-                Text(self.label)
+                Text(self.titleResource)
             } currentValueLabel: {
-                Text(self.description)
+                if let description {
+                    Text(description)
+                }
             }
             
-            Button(.cancel, systemImage: "xmark", role: .cancel) {
+            Button(role: .cancel) {
                 self.progress.cancel()
             }
             .symbolVariant(.circle.fill)
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
         }
-        .onAppear {
-            self.updateDescription()
-        }
-        .onReceive(self.timer) { _ in
-            self.updateDescription()
+        .task {
+            // periodically updates the current value label
+            while !Task.isCancelled, !self.progress.state.isTerminated {
+                self.updateDescription()
+                try? await Task.sleep(for: .milliseconds(100), tolerance: .milliseconds(100))
+            }
         }
         .onChange(of: self.progress.state) { _, newValue in
             switch newValue {
-                case .ready, .processing:
+                case .processing:
                     break
                 case .finished:
                     self.updateDescription()
@@ -90,8 +91,7 @@ struct FindProgressView: View {
                     self.dismiss()
             }
         }
-        .scenePadding()
-        .frame(width: 260)
+        .frame(width: 220)
     }
     
     
@@ -111,17 +111,17 @@ private extension TextFind.Action {
     ///
     /// - Parameter count: The number of processed items.
     /// - Returns: The formatted string.
-    func processMessage(_ count: Int) -> String {
+    func processMessage(_ count: Int) -> LocalizedStringResource {
         
         switch self {
             case _ where count == 0:
-                String(localized: "Searching in text…", table: "TextFind")
+                .init("Searching in text…", table: "TextFind")
             case .find:
-                String(localized: "\(count) matches found.", table: "TextFind",
-                       comment: "progress report in find progress dialog")
+                .init("\(count) matches found.", table: "TextFind",
+                      comment: "progress report in find progress dialog")
             case .replace:
-                String(localized: "\(count) matches replaced.", table: "TextFind",
-                       comment: "progress report in find progress dialog")
+                .init("\(count) matches replaced.", table: "TextFind",
+                      comment: "progress report in find progress dialog")
         }
     }
 }
@@ -134,4 +134,5 @@ private extension TextFind.Action {
     progress.updateCompletedUnit(to: 30)
     
     return FindProgressView("Label", progress: progress, action: .find)
+        .scenePadding()
 }

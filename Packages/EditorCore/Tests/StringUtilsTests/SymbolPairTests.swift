@@ -79,6 +79,16 @@ struct SymbolPairTests {
     }
     
     
+    @Test func scanAcrossUnmatchedClosingSymbol() {
+        
+        // an unmatched `>` before the closing parenthesis
+        let string = "foo(a > b)"
+        let pairs = SymbolPair.braces + [.ltgt]
+        
+        #expect(string.rangeOfEnclosingSymbolPair(at: string.range(5..<5), candidates: pairs) == string.range(3..<10))
+    }
+    
+    
     @Test func scanWithEscape() {
         
         let pairs = SymbolPair.braces
@@ -120,6 +130,19 @@ struct SymbolPairTests {
         let endRange = string.rangeOfSymbolPair(at: endIndex, candidates: SymbolPair.braces)
         
         #expect(endRange == string.index(0)...string.index(6))
+    }
+    
+    
+    @Test func rangeOfSymbolPairWithinRange() {
+        
+        let string = "(a[b]c)"
+        
+        // the mate is found only when the search range reaches it
+        #expect(string.rangeOfSymbolPair(at: string.index(0), candidates: SymbolPair.braces, in: string.range(0..<7)) == string.index(0)...string.index(6))
+        #expect(string.rangeOfSymbolPair(at: string.index(0), candidates: SymbolPair.braces, in: string.range(0..<6)) == nil)
+        
+        #expect(string.rangeOfSymbolPair(at: string.index(6), candidates: SymbolPair.braces, in: string.range(0..<7)) == string.index(0)...string.index(6))
+        #expect(string.rangeOfSymbolPair(at: string.index(6), candidates: SymbolPair.braces, in: string.range(1..<7)) == nil)
     }
     
     

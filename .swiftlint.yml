@@ -28,7 +28,6 @@ opt_in_rules:
   - last_where
   - legacy_multiple
   - let_var_whitespace
-  - local_doc_comment
   - lower_acl_than_parent
   - multiline_function_chains
   - multiline_parameters
@@ -64,9 +63,9 @@ disabled_rules:
   - block_based_kvo
   - force_cast
   - force_try
+  - unneeded_override
   - opening_brace
   - trailing_comma
-  - unneeded_override
 
 trailing_whitespace:
   ignores_empty_lines: true

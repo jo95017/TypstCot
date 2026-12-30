@@ -28,14 +28,11 @@ extension RangeReplaceableCollection where Element: Equatable {
     /// Removes first collection element that is equal to the given `element`.
     ///
     /// - Parameter element: The element to be removed.
-    /// - Returns: The index of the removed element, or `nil` if not contains.
-    @discardableResult mutating func removeFirst(_ element: Element) -> Index? {
+    mutating func removeFirst(element: Element) {
         
-        guard let index = self.firstIndex(of: element) else { return nil }
+        guard let index = self.firstIndex(of: element) else { return }
         
         self.remove(at: index)
-        
-        return index
     }
     
     
@@ -64,7 +61,8 @@ extension Collection {
     /// - Returns: The element at the specified index only if it is within bounds, otherwise nil.
     subscript(safe index: Index) -> Element? {
         
-        self.indices.contains(index) ? self[index] : nil
+        // -> Avoid using .indices to keep O(1) performance.
+        (self.startIndex..<self.endIndex).contains(index) ? self[index] : nil
     }
 }
 
@@ -75,9 +73,14 @@ extension Dictionary {
     ///
     /// - Parameter transform: A closure that transforms a key. Every transformed key must be unique.
     /// - Returns: A dictionary containing transformed keys and the values of this dictionary.
-    func mapKeys<T>(_ transform: (Key) throws -> T) rethrows -> [T: Value] {
+    /// - Throws: An error thrown by `transform`.
+    func mapKeys<T, E: Error>(_ transform: (Key) throws(E) -> T) throws(E) -> [T: Value] {
         
-        try self.reduce(into: [:]) { $0[try transform($1.key)] = $1.value }
+        var result: [T: Value] = [:]
+        for (key, value) in self {
+            result[try transform(key)] = value
+        }
+        return result
     }
     
     
@@ -85,12 +88,15 @@ extension Dictionary {
     ///
     /// - Parameter transform: A closure that transforms a key. Every transformed key must be unique.
     /// - Returns: A dictionary containing transformed keys and the values of this dictionary.
-    func compactMapKeys<T>(_ transform: (Key) throws -> T?) rethrows -> [T: Value] {
+    /// - Throws: An error thrown by `transform`.
+    func compactMapKeys<T, E: Error>(_ transform: (Key) throws(E) -> T?) throws(E) -> [T: Value] {
         
-        try self.reduce(into: [:]) {
-            guard let key = try transform($1.key) else { return }
-            $0[key] = $1.value
+        var result: [T: Value] = [:]
+        for (key, value) in self {
+            guard let key = try transform(key) else { continue }
+            result[key] = value
         }
+        return result
     }
     
     

@@ -26,12 +26,13 @@
 import Foundation
 import UniformTypeIdentifiers
 import AppKit.NSApplication
+import StringUtils
 import URLUtils
 
 typealias SettingChange = ItemChange<String>
 
 
-struct SettingState: Equatable, Hashable {
+struct SettingState: Hashable {
     
     var name: String
     var isBundled: Bool
@@ -47,10 +48,16 @@ extension SettingState: Identifiable {
 }
 
 
-extension NSNotification.Name {
+/// A message posted when a setting file is updated, with the new and/or previous setting names.
+struct DidManagerUpdateSettingMessage<Subject: SettingFileManaging>: NotificationCenter.MainActorMessage {
     
-    /// A notification posted when a setting file is updated, with the new and/or previous setting names.
-    static let didUpdateSettingNotification = Notification.Name("SettingFileManaging.didUpdateSettingNotification")
+    var change: SettingChange
+    
+    
+    static func makeNotification(_ message: Self) -> Notification {
+        
+        Notification(name: Self.name, object: nil, userInfo: ["change": message.change])
+    }
 }
 
 
@@ -83,7 +90,7 @@ extension ImportingItem {
     /// - Parameter body: The operation to perform.
     /// - Returns: The operation result.
     /// - Throws: An error thrown by `body`.
-    func withSecurityScopedAccess<Result>(_ body: () throws -> Result) rethrows -> Result {
+    func withSecurityScopedAccess<Result, E: Error>(_ body: () throws(E) -> Result) throws(E) -> Result {
         
         guard case .url(let url) = self else {
             return try body()
@@ -346,38 +353,46 @@ extension SettingFileManaging {
     ///   - item: The representation to import.
     ///   - name: The name of the setting to import.
     ///   - type: The UTType of the provided payload. If `nil`, defaults to the manager’s file type.
-    ///   - overwrite: Whether to overwrite an existing setting if one exists.
+    ///   - overwrite: Whether to overwrite an existing setting if one exists. An existing setting whose name differs only in case is renamed to `name`.
     /// - Throws: `ImportDuplicationError` (only when `overwrite` is `false` and a duplicate exists), or any other error that occurs.
     func importSetting(_ item: ImportingItem, name: String, type: UTType? = nil, overwrite: Bool) throws {
         
         try self.validate(settingName: name, checksDuplicate: false)
         
         // check duplication
-        if !overwrite {
-            for existingName in self.settingNames {
-                guard existingName.caseInsensitiveCompare(name) == .orderedSame else { continue }
-                
-                guard self.urlForUserSetting(name: existingName) == nil else {  // duplicated
-                    throw ImportDuplicationError(name: existingName, item: item, type: type)
-                }
-            }
+        let duplicateName = self.settingNames.first {
+            $0.caseInsensitiveCompare(name) == .orderedSame && self.urlForUserSetting(name: $0) != nil
+        }
+        if let duplicateName, !overwrite {
+            throw ImportDuplicationError(name: duplicateName, item: item, type: type)
         }
         
         // test if the setting file can be read correctly
         let type = type ?? Setting.fileType
-        let setting: Setting = switch item {
-            case .url(let url) where type.conforms(to: Setting.fileType):
-                try Setting(contentsOf: url)
-            case .url(let url):
-                try Setting(payload: Data(contentsOf: url), type: type)
-            case .payload(let payload):
-                try Setting(payload: payload, type: type)
+        let setting: Setting
+        do {
+            setting = switch item {
+                case .url(let url) where type.conforms(to: Setting.fileType):
+                    try Setting(contentsOf: url)
+                case .url(let url):
+                    try Setting(payload: Data(contentsOf: url), type: type)
+                case .payload(let payload):
+                    try Setting(payload: payload, type: type)
+            }
+        } catch {
+            throw SettingFileError(.importFailed, name: name, underlyingError: error)
         }
         
         // write file
         let destURL = self.preparedURLForUserSetting(name: name)
         do {
             try FileManager.default.createIntermediateDirectories(to: destURL)
+            
+            // rename the existing setting whose name differs only in case
+            if let duplicateName, duplicateName != name {
+                try FileManager.default.moveItem(at: self.preparedURLForUserSetting(name: duplicateName), to: destURL)
+            }
+            
             switch item {
                 case .url(let url) where type.conforms(to: Setting.fileType):
                     if url.standardizedFileURL != destURL.standardizedFileURL {
@@ -387,11 +402,11 @@ extension SettingFileManaging {
                         try FileManager.default.copyItem(at: url, to: destURL)
                     }
                     
-                case .url:
-                    let payload = try setting.makePayload()  // transform to native format
+                case .payload(let payload) where type.conforms(to: Setting.fileType):
                     try payload.write(to: destURL)
                     
-                case .payload(let payload):
+                case .url, .payload:
+                    let payload = try setting.makePayload()  // transform to native format
                     try payload.write(to: destURL)
             }
             
@@ -399,11 +414,18 @@ extension SettingFileManaging {
             throw SettingFileError(.importFailed, name: name, underlyingError: error)
         }
         
+        if let duplicateName {
+            self.cachedSettings[duplicateName] = nil
+        }
         self.cachedSettings[name] = setting
         
-        let change: SettingChange = self.settingNames.contains(name)
-        ? .updated(from: name, to: name)
-        : .added(name)
+        let change: SettingChange = if let duplicateName, !self.bundledSettingNames.contains(duplicateName) {
+            .updated(from: duplicateName, to: name)
+        } else if self.settingNames.contains(name) {
+            .updated(from: name, to: name)
+        } else {
+            .added(name)
+        }
         self.updateSettingList(change: change)
     }
     
@@ -423,9 +445,9 @@ extension SettingFileManaging {
     func invalidateUserSettings() async {
         
         self.cachedSettings.removeAll()
-        self.settingNames = await Task.detached {
+        self.settingNames = await { @concurrent () async in
             self.listAvailableSettings()
-        }.value
+        }()
     }
     
     
@@ -468,7 +490,7 @@ extension SettingFileManaging {
         
         defer {
             self.didUpdateSetting(change: change)
-            NotificationCenter.default.post(name: .didUpdateSettingNotification, object: self, userInfo: ["change": change])
+            NotificationCenter.default.post(DidManagerUpdateSettingMessage(change: change), subject: self)
         }
         
         guard change.old != change.new else { return }
@@ -476,7 +498,7 @@ extension SettingFileManaging {
         var settingNames = self.settingNames
         
         if let old = change.old {
-            settingNames.removeFirst(old)
+            settingNames.removeFirst(element: old)
         }
         if let new = change.new, !settingNames.contains(new) {
             settingNames.append(new)
@@ -519,7 +541,7 @@ extension SettingFileManaging {
             throw .newLine
         }
         
-        if settingName.hasPrefix(".") {  // invalid for filename
+        if settingName.hasPrefix(".") {  // invalid for setting name
             throw .startWithDot
         }
         
@@ -576,54 +598,6 @@ extension SettingFileManaging {
 
 // MARK: - Errors
 
-enum InvalidNameError: LocalizedError {
-    
-    case empty
-    case tooLong
-    case invalidCharacter(String)
-    case newLine
-    case startWithDot
-    case duplicated(name: String)
-    case reserved(name: String)
-    
-    
-    var errorDescription: String? {
-        
-        switch self {
-            case .empty:
-                String(localized: "InvalidNameError.empty.description",
-                       defaultValue: "Name can’t be empty.")
-            case .tooLong:
-                String(localized: "InvalidNameError.tooLong.description",
-                       defaultValue: "The name is too long.")
-            case .invalidCharacter(let string):
-                String(localized: "InvalidNameError.invalidCharacter.description",
-                       defaultValue: "Name can’t contain “\(string)”.",
-                       comment: "%@ is the character invalid for filename")
-            case .newLine:
-                String(localized: "InvalidNameError.newLine.description",
-                       defaultValue: "Name can’t contain new lines.")
-            case .startWithDot:
-                String(localized: "InvalidNameError.startWithDot.description",
-                       defaultValue: "Name can’t begin with “.”.")
-            case .duplicated(let name):
-                String(localized: "InvalidNameError.duplicated.description",
-                       defaultValue: "The name “\(name)” is already taken.")
-            case .reserved(let name):
-                String(localized: "InvalidNameError.reserved.description",
-                       defaultValue: "The name “\(name)” is reserved.")
-        }
-    }
-    
-    
-    var recoverySuggestion: String? {
-        
-        String(localized: "InvalidNameError.recoverySuggestion",
-               defaultValue: "Choose another name.")
-    }
-}
-
-
 struct SettingFileError: LocalizedError {
     
     enum Code {
@@ -636,10 +610,10 @@ struct SettingFileError: LocalizedError {
     
     var code: Code
     var name: String
-    var underlyingError: (any Error)?
+    var underlyingError: any Error?
     
     
-    init(_ code: Code, name: String, underlyingError: (any Error)? = nil) {
+    init(_ code: Code, name: String, underlyingError: any Error? = nil) {
         
         self.code = code
         self.name = name
@@ -669,7 +643,8 @@ struct SettingFileError: LocalizedError {
     var recoverySuggestion: String? {
         
         switch (self.code, self.underlyingError) {
-            case (.loadFailed, let error as DecodingError):
+            case (.loadFailed, let error as DecodingError),
+                 (.importFailed, let error as DecodingError):
                 String(localized: "SettingFileError.loadFailed.recoverySuggestion.decodingError",
                        defaultValue: "Decoding Error: \(error.localizedDescription)")
             default:
@@ -697,7 +672,7 @@ struct ImportDuplicationError: LocalizedError {
     var recoverySuggestion: String {
         
         String(localized: "ImportDuplicationError.recoverySuggestion",
-               defaultValue: "A custom setting with the same name already exists. Replacing it will overwrite its current content.",
+               defaultValue: "A custom setting with the same name already exists. Replacing it will overwrite its current contents.",
                comment: "Refer to similar expressions by Apple.")
     }
 }

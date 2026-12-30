@@ -35,7 +35,7 @@ import ValueRange
     private var editedRanges: EditedRangeSet
     private let delay: Duration = .seconds(0.5)
     
-    private var textEditingObserver: (any NSObjectProtocol)?
+    private var textEditingObserver: any NSObjectProtocol?
     private var task: Task<Void, any Error>?
     
     
@@ -47,7 +47,7 @@ import ValueRange
         
         self.editedRanges = EditedRangeSet(range: textStorage.range)
         self.textEditingObserver = self.observeTextStorage(textStorage)
-        self.task = Task { try await self.detectInvalidRanges() }
+        self.task = Task(priority: .utility) { try await self.detectInvalidRanges() }
     }
     
     
@@ -56,10 +56,8 @@ import ValueRange
     /// Stops the detection and removes highlights.
     func cancel() {
         
-        if let textEditingObserver {
-            NotificationCenter.default.removeObserver(textEditingObserver, name: NSTextStorage.didProcessEditingNotification, object: self.textStorage)
-            self.textEditingObserver = nil
-        }
+        self.textEditingObserver.map(NotificationCenter.default.removeObserver)
+        self.textEditingObserver = nil
         
         self.task?.cancel()
         self.task = nil
@@ -99,7 +97,7 @@ import ValueRange
         self.editedRanges.append(editedRange: editedRange, changeInLength: delta)
         
         self.task?.cancel()
-        self.task = Task {
+        self.task = Task(priority: .utility) {
             try await Task.sleep(for: self.delay, tolerance: self.delay * 0.5)
             try await self.detectInvalidRanges()
         }
@@ -107,7 +105,9 @@ import ValueRange
     
     
     /// Updates URLs around the edited ranges.
-    private func detectInvalidRanges() async throws {
+    ///
+    /// - Throws: `CancellationError`.
+    private func detectInvalidRanges() async throws(CancellationError) {
         
         guard let invalidRange = self.editedRanges.range else { return }
         
@@ -128,26 +128,17 @@ extension NSTextStorage {
     /// Links detected URLs in the content.
     ///
     /// - Parameter range: The range where links are detected, or nil to detect all.
-    /// - Throws: `CancellationError`
-    @MainActor final func linkURLs(in range: NSRange? = nil) async throws {
+    /// - Throws: `CancellationError`.
+    @MainActor final func linkURLs(in range: NSRange? = nil) async throws(CancellationError) {
         
         guard self.length > 0 else { return }
         
         let string = self.string.immutable
         let range = range ?? self.range
         
-        let task: Task<[ValueRange<URL>], any Error> = .detached {
-            try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
-                .cancellableMatches(in: string, range: range)
-                .compactMap { match in match.url.map { ValueRange(value: $0, range: match.range) } }
-        }
-        let links: [ValueRange<URL>] = try await withTaskCancellationHandler {
-            try await task.value
-        } onCancel: {
-            task.cancel()
-        }
+        let links = try await Self.detectLinks(in: string, range: range)
         
-        try Task.checkCancellation()
+        guard !Task.isCancelled else { throw CancellationError() }
         
         guard self.string.length == string.length else {
             return assertionFailure("textStorage was edited after starting URL detection")
@@ -161,5 +152,22 @@ extension NSTextStorage {
             self.addAttribute(.link, value: link.value, range: link.range)
         }
         self.endEditing()
+    }
+    
+    
+    /// Detects URLs in the given string in the background.
+    ///
+    /// - Parameters:
+    ///   - string: The string to detect URLs.
+    ///   - range: The range where URLs are detected.
+    /// - Returns: The detected URLs with their ranges.
+    /// - Throws: `CancellationError`.
+    @concurrent private static func detectLinks(in string: String, range: NSRange) async throws(CancellationError) -> [ValueRange<URL>] {
+        
+        let detector = try! NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        
+        return try detector
+            .cancellableMatches(in: string, range: range)
+            .compactMap { match in match.url.map { ValueRange(value: $0, range: match.range) } }
     }
 }

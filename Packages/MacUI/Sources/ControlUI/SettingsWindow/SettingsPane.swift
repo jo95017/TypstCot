@@ -27,7 +27,7 @@
 public import SwiftUI
 import AppKit.NSImage
 
-public nonisolated protocol SettingsPane: RawRepresentable<String>, Sendable, CaseIterable {
+public nonisolated protocol SettingsPane: RawRepresentable<String>, Equatable, Sendable, CaseIterable {
     
     var label: String { get }
     var systemSymbolName: String { get }
@@ -39,7 +39,7 @@ extension SettingsPane {
     
     @MainActor var tabViewItem: NSTabViewItem {
         
-        let viewController = NSHostingController(rootView: AnyView(self.view))
+        let viewController = NSHostingController(rootView: AnyView(self.view).scenePadding())
         viewController.sizingOptions = .preferredContentSize
         let tabViewItem = NSTabViewItem(viewController: viewController)
         tabViewItem.label = self.label

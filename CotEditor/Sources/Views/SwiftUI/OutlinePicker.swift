@@ -52,25 +52,49 @@ struct OutlinePicker: NSViewRepresentable {
     
     func updateNSView(_ nsView: NSPopUpButton, context: Context) {
         
-        let fontSize = NSFont.systemFontSize(for: nsView.controlSize)
-        let font = nsView.font?.withSize(fontSize) ?? .menuFont(ofSize: fontSize)
-        nsView.menu?.items = self.items.map { item in
-            if item.isSeparator {
-                return .separator()
+        if self.items != context.coordinator.items {
+            if self.items.isDisplayEquivalent(to: context.coordinator.items) {
+                // update only the represented objects to keep the jump ranges fresh
+                // when the changes are only in the ranges by shifting through the user edit
+                for (menuItem, item) in zip(nsView.menu?.items.dropFirst() ?? [], self.items) where !item.isSeparator {
+                    menuItem.representedObject = item
+                }
             } else {
-                let menuItem = NSMenuItem()
-                menuItem.target = context.coordinator
-                menuItem.action = #selector(Coordinator.itemSelected)
-                menuItem.representedObject = item
-                menuItem.attributedTitle = item.attributedTitle(font: font)
-                menuItem.indentationLevel = item.indent.level ?? 0
-                return menuItem
+                let fontSize = NSFont.systemFontSize(for: nsView.controlSize)
+                let font = nsView.font?.withSize(fontSize) ?? .menuFont(ofSize: fontSize)
+                
+                // hidden item to display when no outline item is selected
+                let placeholder = String(localized: "No Selection", table: "Document",
+                                         comment: "title of the outline menu when no outline item is selected")
+                let placeholderItem = NSMenuItem()
+                placeholderItem.attributedTitle = NSAttributedString(string: placeholder, attributes: [
+                    .font: font,
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                ])
+                placeholderItem.isHidden = true
+                
+                nsView.menu?.items = [placeholderItem] + self.items.map { item in
+                    if item.isSeparator {
+                        return .separator()
+                    } else {
+                        let menuItem = NSMenuItem()
+                        menuItem.target = context.coordinator
+                        menuItem.action = #selector(Coordinator.itemSelected)
+                        menuItem.representedObject = item
+                        menuItem.attributedTitle = item.attributedTitle(font: font)
+                        menuItem.setAccessibilityTitle(item.title)  // exclude the icon attachment and indent
+                        menuItem.setAccessibilityHelp(item.kind.map { String(localized: $0.label) })
+                        menuItem.indentationLevel = item.indent.level ?? 0
+                        return menuItem
+                    }
+                }
             }
+            context.coordinator.items = self.items
         }
         
-        if let index = self.items.firstIndex(where: { $0.id == self.selection }) {
-            nsView.selectItem(at: index)
-        }
+        // offset by the placeholder item at the top
+        let index = self.items.firstIndex { $0.id == self.selection }.map { $0 + 1 } ?? 0
+        nsView.selectItem(at: index)
         
         if self.isPresented {
             nsView.menu?.popUp(positioning: nil, at: .zero, in: nsView)
@@ -106,6 +130,9 @@ struct OutlinePicker: NSViewRepresentable {
         @Binding var selection: OutlineItem.ID?
         var onSelect: (OutlineItem) -> Void
         
+        /// The items currently applied to the menu to avoid rebuilding the menu when the items are unchanged.
+        var items: [OutlineItem] = []
+        
         
         init(selection: Binding<OutlineItem.ID?>, onSelect: @escaping (OutlineItem) -> Void) {
             
@@ -140,6 +167,22 @@ private final class OutlinePopUpButtonCell: NSPopUpButtonCell {
         
         set {
             super.attributedTitle = newValue
+        }
+    }
+}
+
+
+private extension [OutlineItem] {
+    
+    /// Returns whether the receiver displays the same menu contents as the given items
+    /// by ignoring the ranges used only for the selection jump.
+    ///
+    /// - Parameter items: The items to compare with.
+    /// - Returns: `true` if the menu representations are identical.
+    func isDisplayEquivalent(to items: [OutlineItem]) -> Bool {
+        
+        self.count == items.count && zip(self, items).allSatisfy {
+            $0.title == $1.title && $0.kind == $1.kind && $0.indent == $1.indent
         }
     }
 }

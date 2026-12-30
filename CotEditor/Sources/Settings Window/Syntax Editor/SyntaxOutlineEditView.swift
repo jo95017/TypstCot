@@ -44,33 +44,30 @@ struct SyntaxOutlineEditView: View {
         
         VStack(alignment: .leading) {
             Table($items, selection: $selection) {
-                TableColumn(String(localized: "IC", table: "SyntaxEditor", comment: "table column header (IC for Ignore Case)")) { $item in
+                TableColumn(.init("IC", table: "SyntaxEditor", comment: "table column header (IC for Ignore Case)")) { $item in
                     Toggle(isOn: $item.value.ignoreCase, label: EmptyView.init)
-                        .help(String(localized: "Ignore Case", table: "SyntaxEditor", comment: "tooltip for IC checkbox"))
+                        .help(.init("Ignore Case", table: "SyntaxEditor", comment: "tooltip for IC checkbox"))
+                        .accessibilityLabel(.init("Ignore Case", table: "SyntaxEditor", comment: "tooltip for IC checkbox"))
                 }
                 .width(24)
                 .alignment(.center)
                 
-                TableColumn(String(localized: "Kind", table: "SyntaxEditor", comment: "table column header")) { $item in
+                TableColumn(.init("Kind", table: "SyntaxEditor", comment: "table column header")) { $item in
                     OutlineKindMenu(kind: $item.value.kind)
                 }
                 .width(40)
                 
-                TableColumn(String(localized: "Regular Expression Pattern", table: "SyntaxEditor", comment: "table column header")) { $item in
+                TableColumn(.init("Regular Expression Pattern", table: "SyntaxEditor", comment: "table column header")) { $item in
                     HStack {
                         RegexTextField(text: $item.value.pattern)
                             .style(.table)
                             .focused($focusedField, equals: item.id)
-                        if (try? NSRegularExpression(pattern: item.value.pattern)) == nil {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .symbolRenderingMode(.multicolor)
-                                .help(Syntax.Error.Code.regularExpression.localizedDescription)
-                        }
+                        RegexValidationMark(pattern: item.value.pattern)
                     }
                 }
                 .width(min: 180, ideal: 240)
                 
-                TableColumn(String(localized: "Display Pattern", table: "SyntaxEditor", comment: "table column header")) { $item in
+                TableColumn(.init("Display Pattern", table: "SyntaxEditor", comment: "noun; table column header; template used to generate outline item titles")) { $item in
                     let isSeparator = (item.value.kind == .separator)
                     
                     RegexTextField(
@@ -78,14 +75,15 @@ struct SyntaxOutlineEditView: View {
                         mode: .replacement(unescapes: false),
                         prompt: isSeparator
                             ? "–"
-                            : String(localized: "Entire match", table: "SyntaxEditor", comment: "placeholder for outline item table")
+                            : String(localized: "Entire match", table: "SyntaxEditor",
+                                     comment: "noun; placeholder for outline item table; the entire text matched by the regular expression")
                     )
                     .style(.table)
                     .disabled(isSeparator)
                 }
                 .width(min: 40, ideal: 140)
                 
-                TableColumn(String(localized: "Description", table: "SyntaxEditor", comment: "table column header")) { $item in
+                TableColumn(.init("Description", table: "SyntaxEditor", comment: "table column header")) { $item in
                     TextField(text: $item.value.description ?? "", label: EmptyView.init)
                 }
                 .width(min: 40, ideal: 100)
@@ -105,7 +103,6 @@ struct SyntaxOutlineEditView: View {
                 HelpLink(anchor: "syntax_outline_settings")
             }
         }
-        .scenePadding()
     }
 }
 
@@ -179,6 +176,7 @@ private struct OutlineKindMenu: View {
                 Image(systemName: "square")
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.tertiary)
+                    .accessibilityLabel(.init("None", table: "SyntaxEditor"))
             }
         }
         .menuStyle(.button)
@@ -196,4 +194,5 @@ private struct OutlineKindMenu: View {
     ]
     
     SyntaxOutlineEditView(items: $items)
+        .scenePadding()
 }

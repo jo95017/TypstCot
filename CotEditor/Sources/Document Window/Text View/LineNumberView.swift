@@ -29,7 +29,7 @@ import Combine
 import CoreText.CTFont
 import StringUtils
 
-final class LineNumberView: NSView {
+final class LineNumberView: NSRulerView {
     
     private struct DrawingInfo: Equatable {
         
@@ -58,45 +58,21 @@ final class LineNumberView: NSView {
         case bold = 1.0
         case stroke = 0.4
         
-        @available(macOS, deprecated: 26)
-        case separator = 0.85
-        
         static let highContrastCoefficient = 0.4
     }
-    
-    
-    // MARK: Public Properties
-    
-    var orientation: NSLayoutManager.TextLayoutOrientation = .horizontal {
-        
-        didSet {
-            if !self.isHiddenOrHasHiddenAncestor {
-                self.invalidateThickness()
-            }
-        }
-    }
-    
-    @Invalidating(.display) var layoutDirection: NSUserInterfaceLayoutDirection = .leftToRight
-    
-    @available(macOS, deprecated: 26)
-    @Invalidating(.display) var drawsSeparator = false
     
     
     // MARK: Private Properties
     
     private let lineNumberFont: CGFont = NSFont.lineNumberFont().cgFont
     private let boldLineNumberFont: CGFont = NSFont.lineNumberFont(weight: .medium).cgFont
-    private let highContrastBoldLineNumberFont: CGFont = NSFont.lineNumberFont(weight: .semibold).cgFont
+    private lazy var highContrastBoldLineNumberFont: CGFont = NSFont.lineNumberFont(weight: .semibold).cgFont
     
     private let minimumNumberOfDigits = 3
     
-    private weak let textView: NSTextView?
-    
-    private var drawingInfo: DrawingInfo
-    @Invalidating(.display, .intrinsicContentSize) private var thickness: Double = 32
-    
+    private var drawingInfo: DrawingInfo?
+    private var needsUpdateDrawingInfo = false
     @Invalidating(.display) private var textColor: NSColor = .textColor
-    @Invalidating(.display) private var backgroundColor: NSColor = .textBackgroundColor
     
     private var textViewObservers: Set<AnyCancellable> = []
     
@@ -105,17 +81,19 @@ final class LineNumberView: NSView {
     
     // MARK: Lifecycle
     
-    init(textView: NSTextView) {
+    init(textView: NSTextView, scrollView: NSScrollView, orientation: NSRulerView.Orientation) {
         
-        self.textView = textView
-        self.drawingInfo = DrawingInfo(font: self.lineNumberFont, fontSize: textView.font!.pointSize, scale: textView.scale)
+        super.init(scrollView: scrollView, orientation: orientation)
         
-        super.init(frame: .zero)
+        self.reservedThicknessForMarkers = 0
         
+        self.clientView = textView
+        self.updateDrawingInfo()
         self.observeTextView(textView)
     }
     
     
+    @available(*, unavailable)
     required init(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
@@ -130,60 +108,40 @@ final class LineNumberView: NSView {
     }
     
     
-    override var isOpaque: Bool {
+    override var isFlipped: Bool {
         
-        self.textView?.isOpaque != false
+        false
     }
     
     
-    override var isHidden: Bool {
+    override func viewWillDraw() {
         
-        didSet {
-            if !self.isHidden {
-                self.invalidateThickness()
-            }
-        }
-    }
-    
-    
-    override var intrinsicContentSize: NSSize {
+        super.viewWillDraw()
         
-        switch self.orientation {
-            case .horizontal:
-                NSSize(width: self.thickness, height: NSView.noIntrinsicMetric)
-            case .vertical:
-                NSSize(width: NSView.noIntrinsicMetric, height: self.thickness + self.safeAreaInsets.top)
-            @unknown default:
-                fatalError()
+        if self.needsUpdateDrawingInfo {
+            self.updateDrawingInfo()
+            self.needsUpdateDrawingInfo = false
         }
     }
     
     
     override func draw(_ dirtyRect: NSRect) {
         
+        self.drawHashMarksAndLabels(in: dirtyRect)
+    }
+    
+    
+    override func drawHashMarksAndLabels(in rect: NSRect) {
+        
         NSGraphicsContext.saveGraphicsState()
         
-        // fill background
-        if self.isOpaque {
-            self.backgroundColor.setFill()
-            dirtyRect.intersection(self.bounds).fill()
+        // workaround opaque background (2026-08, macOS 27 SDK)
+        if let textView, textView.isOpaque {
+            textView.backgroundColor.setFill()
+            rect.intersection(self.frame).fill()
         }
         
-        // draw separator
-        if #unavailable(macOS 26), self.drawsSeparator {
-            let lineRect: NSRect = switch (self.orientation, self.layoutDirection) {
-                case (.vertical, _):    NSRect(x: 0, y: 0, width: self.frame.width, height: 1)
-                case (_, .rightToLeft): NSRect(x: 0, y: 0, width: 1, height: self.frame.height)
-                default:                NSRect(x: self.frame.width - 1, y: 0, width: 1, height: self.frame.height)
-            }
-            
-            self.foregroundColor(.separator).set()
-            self.backingAlignedRect(lineRect, options: .alignAllEdgesOutward)
-                .intersection(dirtyRect)
-                .fill()
-        }
-        
-        self.drawNumbers(in: dirtyRect)
+        self.drawNumbers(in: rect)
         
         NSGraphicsContext.restoreGraphicsState()
     }
@@ -191,10 +149,17 @@ final class LineNumberView: NSView {
     
     // MARK: Private Methods
     
+    /// The client text view.
+    private var textView: NSTextView? {
+        
+        self.clientView as? NSTextView
+    }
+    
+    
     /// The total number of lines in the text view.
     private var numberOfLines: Int {
         
-        guard let textView = self.textView else { return 0 }
+        guard let textView else { return 0 }
         
         return textView.lineNumber(at: textView.string.length)
     }
@@ -215,24 +180,20 @@ final class LineNumberView: NSView {
     private func drawNumbers(in rect: NSRect) {
         
         guard
-            let textView = self.textView,
+            let drawingInfo,
+            let textView,
             let layoutManager = textView.layoutManager as? LayoutManager
         else { return }
         
         guard
-            let range = textView.range(for: textView.visibleRect, withoutAdditionalLayout: true),
+            let range = textView.range(for: textView.visibleRect),
             let context = NSGraphicsContext.current?.cgContext
         else { return assertionFailure() }
-        
-        let drawingInfo = self.drawingInfo
         
         context.setFont(self.lineNumberFont)
         context.setFontSize(drawingInfo.fontSize)
         context.setFillColor(self.foregroundColor().cgColor)
         context.setStrokeColor(self.foregroundColor(.stroke).cgColor)
-        
-        // workaround issue #1938 that numbers don't get the soft edge effect (2026-03, macOS 26.4)
-        context.clip(to: self.safeAreaRect)
         
         let isVerticalText = textView.layoutOrientation == .vertical
         let scale = textView.scale
@@ -243,7 +204,7 @@ final class LineNumberView: NSView {
         let lineOffset = scale * layoutManager.baselineOffset(for: textView.layoutOrientation)
         switch textView.layoutOrientation {
             case .horizontal:
-                context.translateBy(x: self.safeAreaRect.maxX, y: relativePoint.y - originOffset)
+                context.translateBy(x: self.bounds.maxX, y: relativePoint.y - originOffset)
             case .vertical:
                 context.translateBy(x: relativePoint.x - originOffset, y: 0)
             @unknown default: fatalError()
@@ -308,10 +269,10 @@ final class LineNumberView: NSView {
     
     
     /// Updates parameters related to drawing and layout based on textView's status.
-    private func invalidateDrawingInfo() {
+    private func updateDrawingInfo() {
         
         guard
-            let textView = self.textView,
+            let textView,
             let editorFont = textView.font
         else { return assertionFailure() }
         
@@ -322,26 +283,31 @@ final class LineNumberView: NSView {
         self.drawingInfo = drawingInfo
         self.needsDisplay = true
         
-        self.invalidateThickness()
+        self.updateRuleThickness()
     }
     
     
-    /// Updates receiver's thickness based on drawingInfo and textView's status.
-    private func invalidateThickness() {
+    /// Updates receiver's rule thickness based on drawingInfo and textView's status.
+    private func updateRuleThickness() {
         
-        let thickness: Double
-        let drawingInfo = self.drawingInfo
+        guard let drawingInfo else { return }
+        
+        var ruleThickness: CGFloat
         switch self.orientation {
-            case .horizontal:
+            case .verticalRuler:
                 let numberOfDigits = max(self.numberOfLines.digits.count, self.minimumNumberOfDigits)
-                thickness = max(Double(numberOfDigits + 2) * drawingInfo.charWidth, 32)
-            case .vertical:
-                thickness = max(2 * drawingInfo.fontSize + drawingInfo.tickLength, 20)
+                ruleThickness = max(CGFloat(numberOfDigits + 2) * drawingInfo.charWidth, 32)
+            case .horizontalRuler:
+                ruleThickness = max(2 * drawingInfo.fontSize + drawingInfo.tickLength, 20)
             @unknown default:
                 fatalError()
         }
         
-        self.thickness = thickness.rounded(.up)
+        ruleThickness.round(.up)
+        
+        guard ruleThickness != self.ruleThickness else { return }
+        
+        self.ruleThickness = ruleThickness
     }
     
     
@@ -353,18 +319,15 @@ final class LineNumberView: NSView {
         assert(textView.enclosingScrollView?.contentView != nil)
         
         self.textViewObservers = [
-            // workaround the issue where the view is trucked under the titlebar area (2025-09, macOS 26)
-            self.publisher(for: \.safeAreaInsets)
-                .filter { [weak self] _ in self?.orientation == .vertical }
-                .sink { [weak self] _ in self?.invalidateIntrinsicContentSize() },
-            
             NotificationCenter.default.publisher(for: NSTextStorage.didProcessEditingNotification, object: textView.textStorage)
                 .map { $0.object as! NSTextStorage }
                 .filter { $0.editedMask.contains(.editedCharacters) }
                 .sink { [weak self] _ in
-                    // -> The digit of the line numbers affect thickness.
-                    if self?.orientation == .horizontal {
-                        self?.invalidateThickness()
+                    // -> The digit of the line numbers affect the rule thickness.
+                    if self?.orientation == .verticalRuler {
+                        DispatchQueue.main.async { [weak self] in
+                            self?.updateRuleThickness()
+                        }
                     }
                     self?.needsDisplay = true
                 },
@@ -385,14 +348,11 @@ final class LineNumberView: NSView {
                 .compactMap(\.self)
                 .sink { [weak self] in self?.textColor = $0 },
             
-            textView.publisher(for: \.backgroundColor, options: .initial)
-                .sink { [weak self] in self?.backgroundColor = $0 },
-            
             textView.publisher(for: \.font)
-                .sink { [weak self] _ in self?.invalidateDrawingInfo() },
+                .sink { [weak self] _ in self?.needsUpdateDrawingInfo = true },
             
             textView.publisher(for: \.scale)
-                .sink { [weak self] _ in self?.invalidateDrawingInfo() },
+                .sink { [weak self] _ in self?.needsUpdateDrawingInfo = true },
         ]
     }
 }
@@ -422,8 +382,8 @@ extension LineNumberView {
     override func mouseDown(with event: NSEvent) {
         
         guard
-            let textView = self.textView,
-            let window = self.window
+            let textView,
+            let window
         else { return assertionFailure() }
         
         // get start point
@@ -461,9 +421,9 @@ extension LineNumberView {
     private func selectLines(with event: NSEvent) {
         
         guard
-            let textView = self.textView,
-            let window = self.window,
-            let draggingInfo = self.draggingInfo
+            let textView,
+            let window,
+            let draggingInfo
         else { return assertionFailure() }
         
         // scroll text view if needed

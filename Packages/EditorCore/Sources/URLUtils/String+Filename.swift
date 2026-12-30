@@ -29,47 +29,15 @@ public extension String {
     /// The remainder of the string after the last dot removed.
     var deletingPathExtension: String {
         
-        self.replacing(/^(.+)\.[^ .]+$/, with: \.1)
+        self.replacing(/^(.+)\.[^ .]+$/.dotMatchesNewlines(), with: \.1)
     }
     
     
     /// The file extension part of the receiver by assuming the string is a filename.
     var pathExtension: String? {
         
-        guard let match = self.firstMatch(of: /.\.([^ .]+)$/) else { return nil }
+        guard let match = self.firstMatch(of: /.\.([^ .]+)$/.dotMatchesNewlines()) else { return nil }
         
         return String(match.1)
-    }
-    
-    
-    /// Creates a unique name from the given names by adding the smallest unique number if needed.
-    ///
-    /// - Parameters:
-    ///   - names: The names already taken.
-    /// - Returns: A unique name.
-    func appendingUniqueNumber(in names: [String]) -> String {
-        
-        let (base, count) = self.numberingComponents
-        let usedNames = Set(names)
-        
-        return (count...).lazy
-            .map { ($0 < 2) ? base : "\(base) \($0)" }
-            .first { !usedNames.contains($0) }!
-    }
-}
-
-
-extension String {
-    
-    /// Splits the receiver into parts of filename for unique numbering..
-    var numberingComponents: (base: String, count: Int) {
-        
-        assert(!self.isEmpty)
-        
-        let match = self.wholeMatch(of: /(?<base>.+?)(?: (?<number>[0-9]+))?/)!
-        let base = String(match.base)
-        let count = match.number.flatMap { Int($0) } ?? 1
-        
-        return (base, count)
     }
 }

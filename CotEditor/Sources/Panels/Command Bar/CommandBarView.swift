@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2023-2025 1024jp
+//  © 2023-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -36,7 +36,7 @@ struct CommandBarView: View {
     }
     
     
-    struct Candidate: Identifiable {
+    struct Candidate: Equatable, Identifiable {
         
         var command: ActionCommand
         var matches: [ActionCommand.MatchedPath]
@@ -45,7 +45,7 @@ struct CommandBarView: View {
     }
     
     
-    @State var model: Model
+    @Bindable var model: Model
     
     weak var parent: NSWindow?
     
@@ -64,7 +64,7 @@ struct CommandBarView: View {
             HStack(alignment: .firstTextBaseline) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                WindowDraggableTextField(String(localized: "Quick Actions", table: "CommandBar"), text: $model.input)
+                WindowDraggableTextField(.init("Quick Actions", table: "CommandBar"), text: $model.input)
                     .onSubmit(self.perform)
                     .fontWeight(.light)
                     .textFieldStyle(.plain)
@@ -81,9 +81,9 @@ struct CommandBarView: View {
                             ActionCommandView(command: candidate.command, matches: candidate.matches)
                                 .selected(candidate.id == self.selection)
                                 .focused($focus, equals: candidate.id)
-                                .accessibilityFocused($accessibilityFocus, equals: candidate.id)
                                 .id(candidate.id)
                                 .accessibilityElement(children: .combine)
+                                .accessibilityFocused($accessibilityFocus, equals: candidate.id)
                                 .accessibilityAddTraits(.isButton)
                                 .accessibilityAction {
                                     self.selection = candidate.id
@@ -98,7 +98,7 @@ struct CommandBarView: View {
                                 }
                         }
                     }
-                    .padding(.horizontal, 10)  // workaround for FB16141979
+                    .padding(.horizontal, 10)  // workaround for FB16141979 (fixed in macOS 27)
                 }
                 .scrollPosition($position)
                 .contentMargins(.vertical, 10, for: .scrollContent)
@@ -130,14 +130,7 @@ struct CommandBarView: View {
             self.move(down: true) ? .handled : .ignored
         }
         .frame(width: 500)
-        .modifier { content in
-            if #available(macOS 26, *) {
-                content
-                    .glassEffect(in: .rect)
-            } else {
-                content
-            }
-        }
+        .glassEffect(in: .rect)
     }
     
     
@@ -188,7 +181,7 @@ private struct ActionCommandView: View {
         HStack {
             Image(systemName: self.command.kind.systemImage)
                 .resizable()
-                .aspectRatio(contentMode: .fit)
+                .scaledToFit()
                 .font(.system(size: 23))
                 .fontWeight(.light)
                 .foregroundStyle(self.isSelected ? .primary : .secondary)
@@ -198,7 +191,7 @@ private struct ActionCommandView: View {
             
             VStack(alignment: .leading) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    ForEach(Array(self.matches.enumerated()), id: \.offset) { offset, match in
+                    ForEach(self.matches.enumerated(), id: \.offset) { offset, match in
                         if offset > 0 {
                             Image(systemName: "chevron.compact.right")
                                 .foregroundStyle(.tertiary)
@@ -212,7 +205,7 @@ private struct ActionCommandView: View {
                 .foregroundStyle((self.isSelected && self.colorContrast == .standard) ? Color.selectedMenuItemText.opacity(0.8) : .primary)
                 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    ForEach(Array(self.command.paths.enumerated()), id: \.offset) { offset, path in
+                    ForEach(self.command.paths.enumerated(), id: \.offset) { offset, path in
                         if offset > 0 {
                             Image(systemName: "chevron.compact.right")
                                 .foregroundStyle(.tertiary)
@@ -239,7 +232,7 @@ private struct ActionCommandView: View {
         .padding(.horizontal, 10)
         .contentShape(.rect)  // for clicking
         .foregroundStyle(self.isSelected ? Color.selectedMenuItemText : .primary)
-        .background(self.isSelected ? Color.accentColor : .clear, in: .rect(cornerRadius: 6))
+        .background(self.isSelected ? Color.accentColor : .clear, in: .rect(cornerRadius: 7))
     }
     
     
@@ -261,7 +254,7 @@ private struct ActionCommandView: View {
     ///   - ranges: The ranges for the given `string` to highlight.
     ///   - font: The base font.
     /// - Returns: An attributed string.
-    private func attributed(_ string: String, in ranges: [Range<String.Index>], font: Font) -> sending AttributedString {
+    private func attributed(_ string: String, in ranges: [Range<String.Index>], font: Font) -> AttributedString {
         
         let attributed = AttributedString(string)
         
@@ -286,11 +279,17 @@ private extension ActionCommand.Kind {
     }
     
     
-    var label: String {
+    var label: LocalizedStringResource {
         
         switch self {
-            case .command: String(localized: "Command", table: "CommandBar", comment: "command type")
-            case .script: String(localized: "Script", table: "CommandBar", comment: "command type")
+            case .command:
+                .init("ActionCommand.Kind.command.label",
+                      defaultValue: "Command",
+                      table: "CommandBar", comment: "noun; command type")
+            case .script:
+                .init("ActionCommand.Kind.script.label",
+                      defaultValue: "Script",
+                      table: "CommandBar", comment: "noun; command type")
         }
     }
 }
@@ -323,14 +322,15 @@ private extension Color {
 // MARK: - Preview
 
 #Preview {
+    let menuItems = [NSMenuItem(), NSMenuItem(), NSMenuItem()]
     let candidates: [CommandBarView.Candidate] = [
-        .init(command: .init(kind: .command, title: "Enter Full Screen",
+        .init(command: .init(id: ObjectIdentifier(menuItems[0]), kind: .command, title: "Enter Full Screen",
                              paths: ["View"],
                              shortcut: Shortcut("E", modifiers: .function),
                              action: #selector(NSResponder.yank)),
               matches: [.init(string: "Enter Full Screen", ranges: [])],
               score: 0),
-        .init(command: .init(kind: .command, title: "Fortran",
+        .init(command: .init(id: ObjectIdentifier(menuItems[1]), kind: .command, title: "Fortran",
                              paths: ["Format", "Syntax"],
                              action: #selector(NSResponder.yank)),
               matches: [
@@ -338,7 +338,7 @@ private extension Color {
                 .init(string: "Fortran", ranges: []),
               ],
               score: 0),
-        .init(command: .init(kind: .script, title: "Run Script",
+        .init(command: .init(id: ObjectIdentifier(menuItems[2]), kind: .script, title: "Run Script",
                              paths: ["Script"],
                              shortcut: Shortcut("R", modifiers: .command),
                              action: #selector(NSResponder.yank)),
@@ -346,13 +346,13 @@ private extension Color {
               score: 0),
     ]
     
-    return CommandBarView(model: .init(), candidates: candidates)
+    CommandBarView(model: .init(), candidates: candidates)
 }
 
 
 #Preview("Command View") {
     ActionCommandView(
-        command: .init(kind: .command, title: "Swift",
+        command: .init(id: ObjectIdentifier(NSMenuItem()), kind: .command, title: "Swift",
                        paths: ["Format", "Syntax"],
                        shortcut: Shortcut("s", modifiers: [.command]),
                        action: #selector(NSResponder.yank)),

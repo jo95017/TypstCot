@@ -21,7 +21,6 @@
   "derives"
   "do"
   "else"
-  "end"
   "enum"
   "export"
   "extends"
@@ -37,7 +36,6 @@
   "match"
   "new"
   "object"
-  "opaque"
   "override"
   "package"
   "private"
@@ -65,6 +63,8 @@
   (inline_modifier)
 ] @keywords
 
+(end_marker) @keywords
+
 ((identifier) @keywords
   (#match? @keywords "^this$|^super$"))
 
@@ -90,9 +90,6 @@
 
 (generic_function
   function: (identifier) @commands)
-
-(interpolated_string_expression
-  interpolator: (identifier) @commands)
 
 
 ; MARK: Types
@@ -185,6 +182,12 @@
   (character_literal)
   (interpolated_string_expression)
 ] @strings
+
+; -> Keep after the capture of the whole interpolated string:
+;    both captures start at the same position, and only a later pattern
+;    can repaint the interpolator over the whole-string capture.
+(interpolated_string_expression
+  interpolator: (identifier) @commands)
 
 
 ; MARK: Characters

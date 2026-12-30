@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2023-2025 1024jp
+//  © 2023-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -35,14 +35,14 @@ struct StepperNumberField: View {
     private var step: Int.Stride
     private var promptText: String?
     
-    private var fieldWidth: CGFloat? = isLiquidGlass ? 48 : 32
+    private var fieldWidth: CGFloat? = 48
     
     
     /// Creates a text field editing numeric value with a stepper.
     ///
     /// - Parameters:
     ///   - value: The underlying value to edit.
-    ///   - defaultValue: The default value when the field is empty.
+    ///   - defaultValue: The default value when the field is empty or its input is invalid.
     ///   - bounds: A closed range that describes the upper and lower bounds permitted by the stepper.
     ///   - step: The amount to increment or decrement value each time the user clicks or taps the stepper.
     ///   - prompt: A Text which provides users with guidance on what to type into the text field.
@@ -59,19 +59,28 @@ struct StepperNumberField: View {
     var body: some View {
         
         HStack(spacing: 4) {
-            TextField(value: $value, format: .ranged(self.bounds), prompt: self.prompt, label: EmptyView.init)
+            TextField(value: self.clampedValue, format: .number, prompt: self.prompt, label: EmptyView.init)
                 .monospacedDigit()
                 .multilineTextAlignment(self.layoutDirection == .rightToLeft ? .leading : .trailing)
                 .frame(width: self.fieldWidth)
             
             Stepper(value: $value, in: self.bounds, step: self.step, label: EmptyView.init)
-                .accessibilityValue(self.value.formatted())
+                .accessibilityValue(self.value.clamped(to: self.bounds).formatted())
         }
-        .labelsHidden()
+        .labelsVisibility(.hidden)
         .fixedSize()
     }
     
     
+    /// The numeric field's value constrained to the permitted range, falling back to the default value for invalid input.
+    private var clampedValue: Binding<Int?> {
+        
+        Binding(get: { self.value.clamped(to: self.bounds) },
+                set: { self.value = ($0 ?? self.defaultValue ?? self.value).clamped(to: self.bounds) })
+    }
+    
+    
+    /// The placeholder shown when the numeric field is empty.
     private var prompt: Text? {
         
         if let defaultValue {
@@ -87,7 +96,7 @@ struct StepperNumberField: View {
     /// Sets the input field width to the specified size.
     ///
     /// - Parameter fieldWidth: The field width.
-    func fieldWidth(_ fieldWidth: CGFloat?) -> some View {
+    func fieldWidth(_ fieldWidth: CGFloat?) -> Self {
         
         var view = self
         view.fieldWidth = fieldWidth

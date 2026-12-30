@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2025 1024jp
+//  © 2025-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ import SwiftUI
 
 struct FontSizeStepper: View {
     
-    private var label: String
+    private var titleResource: LocalizedStringResource
     @Binding private var font: NSFont
     
     
@@ -38,16 +38,16 @@ struct FontSizeStepper: View {
     }
     
     
-    init(_ label: String, font: Binding<NSFont>) {
+    init(_ titleResource: LocalizedStringResource, font: Binding<NSFont>) {
         
-        self.label = label
+        self.titleResource = titleResource
         self._font = font
     }
     
     
     var body: some View {
         
-        Stepper(self.label, value: self.fontSize, in: 1...100, step: 1)
-            .labelsHidden()
+        Stepper(self.titleResource, value: self.fontSize, in: 1...100, step: 1)
+            .labelsVisibility(.hidden)
     }
 }

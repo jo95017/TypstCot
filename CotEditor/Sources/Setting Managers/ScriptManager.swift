@@ -25,7 +25,6 @@
 //
 
 import AppKit
-import Combine
 import Shortcut
 import URLUtils
 
@@ -47,13 +46,12 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
     
     // MARK: Private Properties
     
-    private nonisolated static let separator = "-"
-    
     private let scriptsDirectoryURL: URL?
     private var scope: String?
     private var scriptHandlersTable: [ScriptingEventType: [any EventScript]] = [:]
     
     private var isUpdatingMenu = false
+    private var scopeObserver: Task<Void, Never>?
     private var menuUpdateTask: Task<Void, any Error>?
     
     
@@ -73,13 +71,18 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
         
         NSFileCoordinator.addFilePresenter(self)
         
-        Task {
-            let scopes = (DocumentController.shared as! DocumentController).$currentSyntaxName.values
+        self.scopeObserver = Task { [unowned self] in
+            let scopes = Observations { (DocumentController.shared as! DocumentController).currentSyntaxName }
             for await scope in scopes where scope != self.scope {
                 self.scope = scope
                 self.applyShortcuts()
             }
         }
+    }
+    
+    
+    isolated deinit {
+        self.scopeObserver?.cancel()
     }
     
     
@@ -108,12 +111,12 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
     ///   - documentSpecifier: The script object specifier of the target document.
     func dispatch(event eventType: ScriptingEventType, document documentSpecifier: NSScriptObjectSpecifier) async {
         
+        guard let scripts = self.scriptHandlersTable[eventType], !scripts.isEmpty else { return }
+        
         // wait for the ongoing script scan before reading scriptHandlersTable
         while self.isUpdatingMenu, let menuUpdateTask = self.menuUpdateTask {
             try? await menuUpdateTask.value
         }
-
-        guard let scripts = self.scriptHandlersTable[eventType], !scripts.isEmpty else { return }
         
         let event = NSAppleEventDescriptor(eventClass: AEEventClass(code: "cEd1"),
                                            eventID: eventType.eventID,
@@ -121,8 +124,11 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
                                            returnID: AEReturnID(kAutoGenerateReturnID),
                                            transactionID: AETransactionID(kAnyTransactionID))
         
-        let documentDescriptor = documentSpecifier.descriptor ?? NSAppleEventDescriptor(string: "BUG: document.objectSpecifier.descriptor was nil")
-        event.setParam(documentDescriptor, forKeyword: AEKeyword(keyDirectObject))
+        if let documentDescriptor = documentSpecifier.descriptor {
+            event.setParam(documentDescriptor, forKeyword: AEKeyword(keyDirectObject))
+        } else {
+            assertionFailure()
+        }
         
         await self.dispatch(event, handlers: scripts)
     }
@@ -187,7 +193,7 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
         self.isUpdatingMenu = !waitsForActivation
         
         self.menuUpdateTask?.cancel()
-        self.menuUpdateTask = Task {
+        self.menuUpdateTask = Task(priority: .medium) {
             if waitsForActivation {
                 for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
                     break
@@ -212,13 +218,13 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
     /// Builds the Script menu and scan script handlers.
     ///
     /// - Throws: `CancellationError`.
-    private func updateMenu() async throws {
+    private func updateMenu() async throws(CancellationError) {
         
         guard let directoryURL = self.scriptsDirectoryURL else { return }
         
         let scriptMenuItems = try await Self.scriptMenuItems(at: directoryURL)
         
-        try Task.checkCancellation()
+        guard !Task.isCancelled else { throw CancellationError() }
         
         self.scriptHandlersTable.removeAll()
         
@@ -230,9 +236,9 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
         
         let menuItems = scriptMenuItems.map { $0.menuItem(action: #selector(launchScript), target: self) }
         
-        let openMenuItem = NSMenuItem(title: String(localized: "Open Scripts Folder", table: "MainMenu"),
+        let openMenuItem = NSMenuItem(title: String(localized: "Open Scripts Folder", table: "MainMenu", comment: "verb; menu item"),
                                       systemImage: "folder",
-                                      action: #selector(openScriptFolder))
+                                      action: #selector(openScriptFolder), keyEquivalent: "")
         openMenuItem.target = self
         
         self.menu?.items = menuItems + [.separator(), openMenuItem]
@@ -285,9 +291,9 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
     ///   - directoryURL: The directory where to find files recursively.
     /// - Returns: An array of `ScriptMenuItem` that represents scripts.
     /// - Throws: `CancellationError`.
-    @concurrent private static func scriptMenuItems(at directoryURL: URL) async throws -> [ScriptMenuItem] {
+    @concurrent private static func scriptMenuItems(at directoryURL: URL) async throws(CancellationError) -> [ScriptMenuItem] {
         
-        try Task.checkCancellation()
+        guard !Task.isCancelled else { throw CancellationError() }
         
         guard let directoryContents = try? FileManager.default
             .contentsOfDirectory(at: directoryURL,
@@ -302,12 +308,12 @@ extension NSAppleEventDescriptor: @retroactive @unchecked Sendable { }
         var items: [ScriptMenuItem] = []
         
         for url in urls {
-            try Task.checkCancellation()
+            guard !Task.isCancelled else { throw CancellationError() }
             
             let name = url.deletingPathExtension().lastPathComponent
-                .replacing(/^\d+\)/.asciiOnlyDigits(), with: "", maxReplacements: 1)  // remove ordering prefix
+                .replacing(/^[0-9]+\)/, with: "", maxReplacements: 1)  // remove ordering prefix
             
-            let item: ScriptMenuItem? = if name == Self.separator {
+            let item: ScriptMenuItem? = if name == "-" {
                 .separator
             } else if let script = try? ScriptDescriptor(contentsOf: url, name: name)?.makeScript() {
                 // -> Check script possibility before folder because a script can be a directory, e.g. .scptd.

@@ -27,9 +27,17 @@
 import AppKit
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 import Defaults
+import RMate
 import ControlUI
 import URLUtils
+
+enum SyntaxMenuTag: Int {
+    
+    case recentItem = 1
+}
+
 
 final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     
@@ -57,10 +65,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     
     // MARK: Private Properties
     
-    private var directoryDocument: DirectoryDocument?
-    private var isDirectoryDocument: Bool
+    private let directoryDocument: DirectoryDocument?
+    private let isDirectoryDocument: Bool
     
-    private var windowAutosaveName: NSWindow.FrameAutosaveName
+    private let windowAutosaveName: NSWindow.FrameAutosaveName
     private var needsManualOnAppear = false
     private var uniqueDirectory: String?
     
@@ -69,10 +77,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     private var opacityObserver: AnyCancellable?
     private var appearanceModeObserver: AnyCancellable?
     private var fileDocumentNameObserver: AnyCancellable?
-    private var documentsObserver: AnyCancellable?
+    private var documentObservers: [NotificationCenter.ObservationToken] = []
     
-    private var documentSyntaxObserver: AnyCancellable?
-    private var syntaxListObserver: AnyCancellable?
+    private var documentSyntaxObserver: Task<Void, Never>?
+    private var syntaxNamesObserver: Task<Void, Never>?
+    private var syntaxDefaultsObserver: AnyCancellable?
     private weak var syntaxPopUpButton: NSPopUpButton?
     
     
@@ -96,6 +105,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         window.styleMask.update(with: .fullSizeContentView)
         window.animationBehavior = .documentWindow
         window.setFrameAutosaveName(self.windowAutosaveName)
+        window.setFrameUsingName(self.windowAutosaveName)
         
         if self.isDirectoryDocument {
             window.tabbingMode = .disallowed
@@ -125,11 +135,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         
         // setup toolbar
         let toolbar = NSToolbar(identifier: self.isDirectoryDocument ? .directoryDocument : .document)
-        toolbar.displayMode = .iconOnly
         toolbar.allowsUserCustomization = true
         toolbar.autosavesConfiguration = true
         toolbar.delegate = self
-        window.toolbarStyle = .unified
         window.toolbar = toolbar
         
         // observe opacity setting change
@@ -151,23 +159,33 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
             .assign(to: \.appearance, on: window)
         
         // observe for syntax line-up change
-        self.syntaxListObserver = Publishers.Merge(SyntaxManager.shared.$settingNames,
-                                                   UserDefaults.standard.publisher(for: .recentSyntaxNames))
+        self.syntaxNamesObserver = Task { [weak self] in
+            for await _ in Observations({ SyntaxManager.shared.settingNames }) {
+                self?.buildSyntaxPopUpButton()
+            }
+        }
+        self.syntaxDefaultsObserver = Publishers.Merge(UserDefaults.standard.publisher(for: .recentSyntaxNames),
+                                                       UserDefaults.standard.publisher(for: .hiddenSyntaxes))
             .sink { [weak self] _ in self?.buildSyntaxPopUpButton() }
         
         // observe documents to update window title
-        self.documentsObserver = Publishers.Merge(
-            NotificationCenter.default.publisher(for: NSDocument.DidChangeFileURLMessage.name, object: nil),
-            NotificationCenter.default.publisher(for: NSDocument.DidMakeWindowMessage.name, object: nil)
-        )
-        .debounce(for: .seconds(0.1), scheduler: RunLoop.main)
-        .sink { [weak self] _ in self?.invalidateUniqueDirectory() }
+        self.documentObservers = [
+            NotificationCenter.default.addObserver(for: NSDocument.DidChangeFileURLMessage.self) { [weak self] _ in self?.invalidateUniqueDirectory() },
+            NotificationCenter.default.addObserver(for: NSDocument.DidMakeWindowMessage.self) { [weak self] _ in self?.invalidateUniqueDirectory() },
+        ]
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    
+    isolated deinit {
+        self.documentSyntaxObserver?.cancel()
+        self.syntaxNamesObserver?.cancel()
     }
     
     
@@ -193,7 +211,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
         
-        if let uniqueDirectory {
+        if let uniqueDirectory, (self.fileDocument as? RemoteDocument)?.remoteState == nil {
             displayName + " \u{2014} " + uniqueDirectory  // EM DASH
         } else {
             displayName
@@ -204,6 +222,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     override func synchronizeWindowTitleWithDocumentName() {
         
         super.synchronizeWindowTitleWithDocumentName()
+        
+        if let remoteState = (self.fileDocument as? RemoteDocument)?.remoteState {
+            self.window?.representedURL = nil
+            self.window?.subtitle = remoteState.file.isConnected
+                ? String(localized: "Remote", table: "Document", comment: "window subtitle; for remote document")
+                : String(localized: "Disconnected", table: "Document", comment: "window subtitle; for remote document")
+            return
+        }
         
         if self.isDirectoryDocument {
             // display current document title as window subtitle
@@ -327,11 +353,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
                 .sink { [weak self] _ in self?.synchronizeWindowTitleWithDocumentName() }
         }
         
-        self.syntaxPopUpButton?.isEnabled = (document is Document)
-        
         // observe document's syntax change for toolbar
-        self.documentSyntaxObserver = (document as? Document)?.$syntaxName
-            .sink { [weak self] in self?.selectSyntaxPopUpItem(with: $0) }
+        self.documentSyntaxObserver?.cancel()
+        if let document = document as? TextDocument {
+            self.syntaxPopUpButton?.isEnabled = true
+            self.documentSyntaxObserver = Task { [weak self] in
+                for await syntaxName in Observations({ document.syntaxName }) {
+                    self?.selectSyntaxPopUpItem(with: syntaxName)
+                }
+            }
+        } else {
+            self.syntaxPopUpButton?.isEnabled = false
+        }
+        
+        // update the window title for the new document
+        // -> NSWindowController synchronizes the title before `fileDocument` is updated.
+        self.synchronizeWindowTitleWithDocumentName()
     }
     
     
@@ -360,6 +397,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         let fileURLs = NSApp.windows
             .compactMap(\.windowController)
             .compactMap { $0.document as? NSDocument }
+            .filter { ($0 as? RemoteDocument)?.remoteState == nil }  // exclude working copies of remote files
             .compactMap(\.fileURL)
         
         let uniqueDirectory = (self.document as? NSDocument)?.fileURL?
@@ -404,6 +442,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
                 .map { name in
                     let item = NSMenuItem(title: name, action: action, keyEquivalent: "")
                     item.representedObject = name
+                    item.tag = SyntaxMenuTag.recentItem.rawValue
                     return item
                 }
             menu.addItem(.separator())
@@ -416,8 +455,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
                 return item
             }
         
-        if let document = self.fileDocument as? Document {
+        if let document = self.fileDocument as? TextDocument {
             self.selectSyntaxPopUpItem(with: document.syntaxName, in: popUpButton)
+        } else {
+            self.updateSyntaxPopUpButtonWidth(popUpButton)
         }
     }
     
@@ -460,6 +501,30 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
             menu.insertItem(.separator(), at: 1)
             menu.item(at: 1)?.tag = deletedTag
         }
+        
+        self.updateSyntaxPopUpButtonWidth(popUpButton)
+    }
+    
+    
+    /// Updates the fixed width of the syntax pop-up button to fit its menu items.
+    ///
+    /// - Parameter popUpButton: The syntax pop-up button to update.
+    private func updateSyntaxPopUpButtonWidth(_ popUpButton: NSPopUpButton) {
+        
+        guard #available(macOS 27, *) else { return }
+        guard #unavailable(macOS 27.2.1) else { return }
+        
+        // Work around an AppKit layout loop near the toolbar overflow threshold (2026-09, macOS 27, fixed in macOS 27.2.1, FB25001982).
+        // -> The pop-up button's intrinsic width alternates depending on its toolbar layout, so constrain it explicitly.
+        let identifier = "syntaxPopUpButtonWidth"
+        let width = popUpButton.intrinsicContentSize.width
+        if let constraint = popUpButton.constraints.first(where: { $0.identifier == identifier }) {
+            constraint.constant = width
+        } else {
+            let constraint = popUpButton.widthAnchor.constraint(equalToConstant: width)
+            constraint.identifier = identifier
+            constraint.isActive = true
+        }
     }
 }
 
@@ -499,8 +564,11 @@ private extension NSToolbarItem.Identifier {
     private static let prefix = "com.coteditor.CotEditor.ToolbarItem."
     
     
+    static let documentHistory = Self(Self.prefix + "documentHistory")
+    static let backDocumentHistory = Self(Self.prefix + "backDocumentHistory")
+    static let forwardDocumentHistory = Self(Self.prefix + "forwardDocumentHistory")
+    
     static let syntax = Self(Self.prefix + "syntaxStyle")
-    static let inspector = Self(Self.prefix + "inspector")
     
     static let textSize = Self(Self.prefix + "textSize")
     static let smaller = Self(Self.prefix + "smaller")
@@ -519,61 +587,69 @@ private extension NSToolbarItem.Identifier {
     static let shiftRight = Self(Self.prefix + "shiftRight")
     
     static let comment = Self(Self.prefix + "comment")
-    
     static let tabStyle = Self(Self.prefix + "tabStyle")
     static let invisibles = Self(Self.prefix + "invisibles")
     static let wrapLines = Self(Self.prefix + "wrapLines")
     static let indentGuides = Self(Self.prefix + "indentGuides")
-    
     static let keepOnTop = Self(Self.prefix + "keepOnTop")
     static let editable = Self(Self.prefix + "editable")
     static let spellCheck = Self(Self.prefix + "spellCheck")
     static let emojiAndSymbols = Self(Self.prefix + "emojiAndSymbols")
     static let fonts = Self(Self.prefix + "fonts")
     static let find = Self(Self.prefix + "find")
-    static let print = Self(Self.prefix + "print")
     static let share = Self(Self.prefix + "share")
+}
+
+
+private extension NSUserInterfaceItemIdentifier {
+    
+    static let backDocumentHistoryMenu = Self(rawValue: "backDocumentHistoryMenu")
+    static let forwardDocumentHistoryMenu = Self(rawValue: "forwardDocumentHistoryMenu")
 }
 
 
 extension DocumentWindowController: NSToolbarDelegate {
     
-    private var directoryIdentifiers: [NSToolbarItem.Identifier] {
+    private var immovableDirectoryIdentifiers: [NSToolbarItem.Identifier] {
         
-        self.isDirectoryDocument ? [
+        [
             .flexibleSpace,
             .toggleSidebar,
             .sidebarTrackingSeparator,
-        ] : []
+        ]
     }
     
     
     func toolbarImmovableItemIdentifiers(_ toolbar: NSToolbar) -> Set<NSToolbarItem.Identifier> {
         
-        Set(self.directoryIdentifiers).union([
+        Set(self.isDirectoryDocument ? self.immovableDirectoryIdentifiers : []).union([
             .inspectorTrackingSeparator,
             .flexibleSpace,
-            .inspector,
+            .toggleInspector,
         ])
     }
     
     
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         
-        self.directoryIdentifiers + [
+        let directoryIdentifiers = self.isDirectoryDocument ? self.immovableDirectoryIdentifiers + [.documentHistory] : []
+        
+        return directoryIdentifiers + [
             .syntax,
             .inspectorTrackingSeparator,
             .flexibleSpace,
-            .inspector,
+            .toggleInspector,
         ]
     }
     
     
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         
-        var identifiers = self.directoryIdentifiers + [
+        let directoryIdentifiers = self.isDirectoryDocument ? self.immovableDirectoryIdentifiers + [.documentHistory] : []
+        
+        var identifiers = directoryIdentifiers + [
             .syntax,
-            .inspector,
+            .toggleInspector,
             .textSize,
             .writingDirection,
             .textOrientation,
@@ -590,13 +666,13 @@ extension DocumentWindowController: NSToolbarDelegate {
             .fonts,
             .find,
             .print,
+            .writingToolsItemIdentifier,
             .share,
             .space,
-            .flexibleSpace,
         ]
         
-        if #available(macOS 15.2, *), NSWritingToolsCoordinator.isWritingToolsAvailable {
-            identifiers.insert(.writingToolsItemIdentifier, at: identifiers.count - 3)
+        if !NSWritingToolsCoordinator.isWritingToolsAvailable {
+            identifiers.removeAll { $0 == .writingToolsItemIdentifier }
         }
         
         return identifiers
@@ -606,15 +682,63 @@ extension DocumentWindowController: NSToolbarDelegate {
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         
         switch itemIdentifier {
-            case .toggleSidebar:
-                let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-                item.autovalidates = true
+            case .documentHistory:
+                let previousMenu = NSMenu()
+                previousMenu.identifier = .backDocumentHistoryMenu
+                previousMenu.delegate = self
+                
+                let backItem = NSMenuToolbarItem(itemIdentifier: .backDocumentHistory)
+                backItem.label = String(localized: "Toolbar.documentHistory.back.label",
+                                        defaultValue: "Back", table: "Document")
+                backItem.toolTip = String(localized: "Toolbar.documentHistory.back.tooltip",
+                                          defaultValue: "Go to the previous document", table: "Document")
+                backItem.image = NSImage(systemSymbolName: "chevron.backward", accessibilityDescription: backItem.label)
+                backItem.action = #selector(DirectoryDocument.navigateBackDocumentHistory)
+                backItem.autovalidates = true
+                backItem.showsIndicator = false
+                backItem.menu = previousMenu
+                
+                let forwardMenu = NSMenu()
+                forwardMenu.identifier = .forwardDocumentHistoryMenu
+                forwardMenu.delegate = self
+                
+                let forwardItem = NSMenuToolbarItem(itemIdentifier: .forwardDocumentHistory)
+                forwardItem.label = String(localized: "Toolbar.documentHistory.forward.label",
+                                           defaultValue: "Forward", table: "Document")
+                forwardItem.toolTip = String(localized: "Toolbar.documentHistory.forward.tooltip",
+                                             defaultValue: "Go to the next document", table: "Document")
+                forwardItem.image = NSImage(systemSymbolName: "chevron.forward", accessibilityDescription: forwardItem.label)
+                forwardItem.action = #selector(DirectoryDocument.navigateForwardDocumentHistory)
+                forwardItem.autovalidates = true
+                forwardItem.showsIndicator = false
+                forwardItem.menu = forwardMenu
+                
+                let item = NSToolbarItemGroup(itemIdentifier: itemIdentifier)
+                item.isBordered = true
+                item.controlRepresentation = .expanded
+                item.selectionMode = .momentary
+                item.isNavigational = true
+                item.label = String(localized: "Toolbar.documentHistory.label",
+                                    defaultValue: "Back/Forward", table: "Document")
+                item.toolTip = String(localized: "Toolbar.documentHistory.tooltip",
+                                      defaultValue: "Go back or forward in document history", table: "Document")
+                item.subitems = [backItem, forwardItem]
+                item.action = #selector(DirectoryDocument.navigateDocumentHistory(_:))
+                
+                let menuRepresentation = NSMenu()
+                menuRepresentation.items = [
+                    NSMenuItem(title: backItem.label, action: backItem.action, keyEquivalent: ""),
+                    NSMenuItem(title: forwardItem.label, action: forwardItem.action, keyEquivalent: ""),
+                ]
+                item.menuFormRepresentation = NSMenuItem(title: item.label, action: nil, keyEquivalent: "")
+                item.menuFormRepresentation?.submenu = menuRepresentation
+                
                 return item
                 
             case .syntax:
                 let popUpButton = NSPopUpButton()
                 popUpButton.bezelStyle = .toolbar
-                popUpButton.isEnabled = (self.fileDocument is Document)
+                popUpButton.isEnabled = (self.fileDocument is TextDocument)
                 // store the reference only for the actual toolbar
                 // -> this method is invoked also for creating the item copies for the customization palette.
                 if flag {
@@ -637,33 +761,21 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
                 return item
                 
-            case .inspector:
-                let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
-                item.label = String(localized: "Toolbar.inspector.label",
-                                    defaultValue: "Inspector", table: "Document")
-                item.toolTip = String(localized: "Toolbar.inspector.tooltip",
-                                      defaultValue: "Show inspector", table: "Document")
-                item.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: item.label)
-                item.action = #selector(NSSplitViewController.toggleInspector)
-                item.visibilityPriority = .high
-                return item
-                
             case .textSize:
                 let smallerItem = NSToolbarItem(itemIdentifier: .smaller)
                 smallerItem.label = String(localized: "Toolbar.textSize.smaller.label",
                                            defaultValue: "Smaller", table: "Document")
                 smallerItem.toolTip = String(localized: "Toolbar.textSize.smaller.tooltip",
                                              defaultValue: "Decrease text size", table: "Document")
-                smallerItem.image = NSImage(systemSymbolName: "textformat.size.smaller", accessibilityDescription: smallerItem.label)!
+                smallerItem.image = NSImage(systemSymbolName: "textformat.size.smaller", accessibilityDescription: smallerItem.label)
                 smallerItem.action = #selector(EditorTextView.smallerFont)
                 
                 let biggerItem = NSToolbarItem(itemIdentifier: .bigger)
                 biggerItem.label = String(localized: "Toolbar.textSize.bigger.label",
                                           defaultValue: "Bigger", table: "Document")
-                biggerItem.toolTip = String(localized: "Toolbar.textSize.small.tooltip",
+                biggerItem.toolTip = String(localized: "Toolbar.textSize.bigger.tooltip",
                                             defaultValue: "Increase text size", table: "Document")
-                biggerItem.image = NSImage(systemSymbolName: "textformat.size.larger", accessibilityDescription: biggerItem.label)!
+                biggerItem.image = NSImage(systemSymbolName: "textformat.size.larger", accessibilityDescription: biggerItem.label)
                 biggerItem.action = #selector(EditorTextView.biggerFont)
                 
                 let item = NSToolbarItemGroup(itemIdentifier: itemIdentifier)
@@ -765,9 +877,9 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .comment:
                 let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.comment.label",
-                                    defaultValue: "Comment", table: "Document")
+                                    defaultValue: "Comment", table: "Document",
+                                    comment: "verb, toggle commenting of the selection")
                 item.toolTip = String(localized: "Toolbar.comment.tooltip",
                                       defaultValue: "Comment-out or uncomment selection", table: "Document")
                 item.image = NSImage(resource: .textCommentout)
@@ -776,9 +888,9 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .tabStyle:
                 let item = StatableMenuToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.tabStyle.label",
-                                    defaultValue: "Tab Style", table: "Document")
+                                    defaultValue: "Tab Style", table: "Document",
+                                    comment: "Tab refers to indentation")
                 item.toolTip = String(localized: "Toolbar.tabStyle.tooltip.off",
                                       defaultValue: "Use spaces for indentation", table: "Document")
                 item.stateImages[.on] = NSImage(resource: .tabForwardSplit)
@@ -786,7 +898,7 @@ extension DocumentWindowController: NSToolbarDelegate {
                 item.action = #selector(DocumentViewController.toggleAutoTabExpand)
                 item.menu.items = [
                     .sectionHeader(title: String(localized: "Toolbar.tabStyle.menu.tabWidth.label",
-                                                 defaultValue: "Tab Width", table: "Document", comment: "menu item header")),
+                                                 defaultValue: "Tab Width", table: "Document", comment: "noun; menu section header; Tab refers to indentation")),
                 ] + [2, 4, 8].map { width in
                     let item = NSMenuItem(title: width.formatted(), action: #selector(DocumentViewController.changeTabWidth), keyEquivalent: "")
                     item.tag = width
@@ -805,7 +917,6 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .wrapLines:
                 let item = StatableToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.wrapLines.label",
                                     defaultValue: "Line Wrapping", table: "Document")
                 item.toolTip = String(localized: "Toolbar.wrapLines.tooltip.off",
@@ -818,7 +929,6 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .invisibles:
                 let item = StatableToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.invisibles.label",
                                     defaultValue: "Invisibles", table: "Document")
                 item.toolTip = String(localized: "Toolbar.invisibles.tooltip.off",
@@ -831,7 +941,6 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .indentGuides:
                 let item = StatableToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.indentGuides.label",
                                     defaultValue: "Indent Guides", table: "Document")
                 item.toolTip = String(localized: "Toolbar.indentGuides.tooltip.off",
@@ -845,7 +954,6 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .keepOnTop:
                 let item = StatableToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.keepOnTop.label",
                                     defaultValue: "Keep on Top", table: "Document")
                 item.toolTip = String(localized: "Toolbar.keepOnTop.tooltip",
@@ -857,31 +965,28 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .editable:
                 let item = StatableToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.editable.label",
                                     defaultValue: "Edit", table: "Document")
                 item.toolTip = String(localized: "Toolbar.editable.tooltip.off",
                                       defaultValue: "Prevent the document from being edited", table: "Document")
                 item.stateImages[.on] = NSImage(systemSymbolName: "pencil", accessibilityDescription: item.label)
                 item.stateImages[.off] = NSImage(systemSymbolName: "pencil.slash", accessibilityDescription: item.label)
-                item.action = #selector(Document.toggleEditable)
+                item.action = #selector(TextDocument.toggleEditable)
                 return item
                 
             case .spellCheck:
                 let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.spellCheck.label",
                                     defaultValue: "Spell Check", table: "Document")
                 item.toolTip = String(localized: "Toolbar.spellCheck.tooltip",
                                       defaultValue: "Show spelling and grammar", table: "Document")
                 item.image = NSImage(systemSymbolName: "textformat.abc.dottedunderline", accessibilityDescription: item.label)?
-                    .withLocale(.init(identifier: "en"))  // fix the symbol with "abc"
+                    .withLocale(Locale(script: .latin))  // fix the symbol with "abc"
                 item.action = #selector(NSTextView.showGuessPanel)
                 return item
                 
             case .emojiAndSymbols:
                 let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.emojiAndSymbols.label",
                                     defaultValue: "Emoji & Symbols", table: "Document")
                 item.toolTip = String(localized: "Toolbar.emojiAndSymbols.tooltip",
@@ -892,7 +997,6 @@ extension DocumentWindowController: NSToolbarDelegate {
                 
             case .fonts:
                 let item = NSMenuToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.fonts.label",
                                     defaultValue: "Fonts", table: "Document")
                 item.toolTip = String(localized: "Toolbar.fonts.tooltip",
@@ -913,13 +1017,12 @@ extension DocumentWindowController: NSToolbarDelegate {
                     NSMenuItem(title: String(localized: "Toolbar.fonts.menu.showFonts.label",
                                              defaultValue: "Show Fonts", table: "Document"),
                                systemImage: "textformat",
-                               action: #selector(NSFontManager.orderFrontFontPanel)),
+                               action: #selector(NSFontManager.orderFrontFontPanel), keyEquivalent: ""),
                 ]
                 return item
                 
             case .find:
                 let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
                 item.label = String(localized: "Toolbar.find.label",
                                     defaultValue: "Find", table: "Document")
                 item.toolTip = String(localized: "Toolbar.find.tooltip",
@@ -929,28 +1032,60 @@ extension DocumentWindowController: NSToolbarDelegate {
                 item.tag = TextFinder.Action.showFindInterface.rawValue
                 return item
                 
-            case .print:
-                let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-                item.isBordered = true
-                item.label = String(localized: "Toolbar.print.label",
-                                    defaultValue: "Print", table: "Document")
-                item.toolTip = String(localized: "Toolbar.print.tooltip",
-                                      defaultValue: "Print document", table: "Document")
-                item.image = NSImage(systemSymbolName: "printer", accessibilityDescription: item.label)
-                item.action = #selector(NSDocument.printDocument)
-                return item
-                
             case .share:
                 let item = NSSharingServicePickerToolbarItem(itemIdentifier: itemIdentifier)
                 item.toolTip = String(localized: "Toolbar.share.tooltip",
                                       defaultValue: "Share document file", table: "Document",
-                                      comment: "(label for the Share toolbar item is automatically set)")
+                                      comment: "(label for the Share toolbar item is set automatically)")
                 item.delegate = self
                 return item
                 
             default:
                 return NSToolbarItem(itemIdentifier: itemIdentifier)
         }
+    }
+}
+
+
+extension DocumentWindowController: NSMenuDelegate {
+    
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        
+        switch menu.identifier {
+            case .backDocumentHistoryMenu:
+                self.updateDocumentHistoryMenu(menu, forward: false)
+            case .forwardDocumentHistoryMenu:
+                self.updateDocumentHistoryMenu(menu, forward: true)
+            default:
+                assertionFailure()
+        }
+    }
+    
+    
+    /// Updates a document history menu.
+    ///
+    /// - Parameters:
+    ///   - menu: The menu to update.
+    ///   - forward: Whether the menu represents forward history.
+    private func updateDocumentHistoryMenu(_ menu: NSMenu, forward: Bool) {
+        
+        guard let directoryDocument else { return assertionFailure() }
+        
+        menu.items = directoryDocument.documentHistory.menuItems(forward: forward)
+            .map { item in
+                let menuItem = NSMenuItem(title: item.url.lastPathComponent,
+                                          action: #selector(DirectoryDocument.jumpDocumentHistory),
+                                          keyEquivalent: "")
+                menuItem.representedObject = item.index
+                menuItem.image = item.icon
+                menuItem.image?.size = NSSize(width: 16, height: 16)
+                
+                guard #available(macOS 27, *) else { return menuItem }
+                
+                menuItem.preferredImageVisibility = .visible
+                
+                return menuItem
+            }
     }
 }
 
@@ -966,6 +1101,20 @@ extension DocumentWindowController: NSSharingServicePickerToolbarItemDelegate {
 }
 
 
+private extension DocumentHistory.Item {
+    
+    /// The document icon.
+    var icon: NSImage {
+        
+        if let type = self.entry.fileType {
+            NSWorkspace.shared.icon(for: type)
+        } else {
+            NSWorkspace.shared.icon(forFile: self.url.path)
+        }
+    }
+}
+
+
 // MARK: - Views
 
 private struct EditedIndicator: View {
@@ -976,8 +1125,8 @@ private struct EditedIndicator: View {
             .fill(.tertiary)
             .frame(width: 4, height: 4)
             .padding(8)
-            .help(String(localized: "Document has unsaved changes",
-                         table: "Document",
-                         comment: "tooltip for the “edited” indicator in the window tab"))
+            .help(.init("Document has unsaved changes",
+                        table: "Document",
+                        comment: "tooltip for the “edited” indicator in the window tab"))
     }
 }

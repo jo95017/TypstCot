@@ -26,6 +26,7 @@
 
 import AppKit.NSFont
 import Defaults
+import RMate
 import StringUtils
 
 struct DefaultSettings {
@@ -38,6 +39,7 @@ struct DefaultSettings {
             .noDocumentOnLaunchOption: NoDocumentOnLaunchOption.untitledDocument.rawValue,
             .enablesAutosaveInPlace: true,
             .documentConflictOption: DocumentConflictOption.revert.rawValue,
+            .syncsSettings: true,
             .suppressesInconsistentLineEndingAlert: false,
             .checksUpdatesForBeta: false,
             
@@ -50,6 +52,7 @@ struct DefaultSettings {
             .monospacedLigature: false,
             .lineHeight: 1.3,
             .documentAppearance: AppearanceMode.default.rawValue,
+            .prefersOpaqueBarBackground: false,
             .windowAlpha: 1.0,
             .theme: "Anura",
             .pinsThemeAppearance: false,
@@ -57,7 +60,6 @@ struct DefaultSettings {
             // Window
             .windowTabbing: -1,  // = Respect System Setting
             .showLineNumbers: true,
-            .showLineNumberSeparator: false,
             .showInvisibles: false,
             .showInvisibleNewLine: true,
             .showInvisibleTab: true,
@@ -105,6 +107,7 @@ struct DefaultSettings {
             .saveUTF8BOM: false,
             .referToEncodingTag: true,
             .syntax: "Plain Text",
+            .hiddenSyntaxes: [],
             
             // Snippets
             .fileDropArray: [
@@ -125,6 +128,10 @@ struct DefaultSettings {
                 FileDropItem(format: "url(\"<<<RELATIVE-PATH>>>\")",
                              scope: "CSS"),
             ].map(\.dictionary),
+            
+            // Integration
+            .enablesRemoteEditing: false,
+            .remoteEditingPort: RMateServer.defaultPort,
             
             // Donation
             .donationBadgeType: BadgeType.mug.rawValue,
@@ -158,6 +165,11 @@ struct DefaultSettings {
             .findRegexIsMultiline: true,
             .findRegexUsesUnicodeBoundaries: false,
             .findRegexUnescapesReplacementString: true,
+            .folderFindUsesRegularExpression: false,
+            .folderFindIgnoresCase: false,
+            .folderFindIncludesHiddenFiles: false,
+            .folderFindIncludesOtherFileTypes: false,
+            .folderFindSavedScopes: [:],
             
             // Advanced Character Count
             .countUnit: CharacterCountOptions.CharacterUnit.graphemeCluster.rawValue,

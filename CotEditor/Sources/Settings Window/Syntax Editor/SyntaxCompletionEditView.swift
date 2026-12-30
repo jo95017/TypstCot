@@ -45,27 +45,29 @@ struct SyntaxCompletionEditView: View {
     var body: some View {
         
         VStack(alignment: .leading) {
+            // pre-calculate the item positions to avoid a linear search for each cell
+            let itemIndexes: [Item.ID: Int] = self.items.enumerated()
+                .reduce(into: [:]) { indexes, item in indexes[item.element.id] = item.offset }
+            
             // create a table with wrapped values and then find the editable item again in each column to enable sorting (2025-07, macOS 26)
             Table(self.items, selection: $selection, sortOrder: $sortOrder) {
-                TableColumn(String(localized: "Completion", table: "SyntaxEditor", comment: "table column header"), value: \.value.text) { wrappedItem in
-                    if let item = $items[id: wrappedItem.id] {
+                TableColumn(.init("Completion", table: "SyntaxEditor", comment: "noun; table column header; word completion"), value: \.value.text) { wrappedItem in
+                    if let item = self.item(with: wrappedItem.id, in: itemIndexes) {
                         TextField(text: item.value.text, label: EmptyView.init)
                             .focused($focusedField, equals: item.id)
                     }
                 }
                 
-                TableColumn(String(localized: "Type", table: "SyntaxEditor", comment: "table column header"), value: \.value.type.sortValue) { wrappedItem in
-                    if let item = $items[id: wrappedItem.id] {
-                        Picker(selection: item.value.type) {
+                TableColumn(.init("Type", table: "SyntaxEditor", comment: "noun; table column header; syntax type"), value: \.value.type.sortValue) { wrappedItem in
+                    if let item = self.item(with: wrappedItem.id, in: itemIndexes) {
+                        Picker(.init("Type", table: "SyntaxEditor"), selection: item.value.type) {
                             Text("None", tableName: "SyntaxEditor")
                                 .tag(Optional<SyntaxType>.none)
                             Divider()
                             ForEach(SyntaxType.allCases, id: \.self) { type in
                                 Text(type.label)
-                                    .tag(Optional(type))
+                                    .tag(type, includeOptional: true)
                             }
-                        } label: {
-                            Text("Type", tableName: "SyntaxEditor")
                         } currentValueLabel: {
                             if let type = wrappedItem.value.type {
                                 Text(type.label)
@@ -75,16 +77,16 @@ struct SyntaxCompletionEditView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .labelsHidden()
+                        .labelsVisibility(.hidden)
                     }
                 }
                 .width(100)
             }
+            .tableStyle(.bordered)
+            .border(Color(nsColor: .gridColor))
             .onChange(of: self.sortOrder) { _, newValue in
                 self.items.sort(using: newValue)
             }
-            .tableStyle(.bordered)
-            .border(Color(nsColor: .gridColor))
             
             HStack {
                 AddRemoveButton($items, selection: $selection, newItem: Item()) { item in
@@ -104,14 +106,27 @@ struct SyntaxCompletionEditView: View {
                 HelpLink(anchor: "syntax_completion_settings")
             }
         }
-        .scenePadding()
+    }
+    
+    
+    // MARK: Private Methods
+    
+    /// Returns the binding to the item with the given ID.
+    ///
+    /// - Parameters:
+    ///   - id: The ID of the item to find.
+    ///   - indexes: The pre-calculated table of the item positions.
+    /// - Returns: The binding to the item, or `nil` if not found.
+    private func item(with id: Item.ID, in indexes: [Item.ID: Int]) -> Binding<Item>? {
+        
+        indexes[id].map { self.$items[$0] }
     }
 }
 
 
 private extension SyntaxType? {
     
-    // The value for column sorting.
+    /// The value for column sorting.
     var sortValue: Int {
         
         switch self {
@@ -130,4 +145,5 @@ private extension SyntaxType? {
     @Previewable @State var items: [SyntaxObject.CompletionWord] = [.init(value: .init(text: "abc"))]
     
     SyntaxCompletionEditView(items: $items)
+        .scenePadding()
 }

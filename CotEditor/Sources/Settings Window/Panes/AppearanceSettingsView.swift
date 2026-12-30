@@ -29,8 +29,7 @@ import Defaults
 struct AppearanceSettingsView: View {
     
     private static let windowAlphaRange = 0.2...1.0
-    
-    @Namespace private var accessibility
+    private static let verticalSpace: CGFloat = 6
     
     @Environment(\.layoutDirection) private var layoutDirection
     
@@ -43,159 +42,129 @@ struct AppearanceSettingsView: View {
     
     @AppStorage(.lineHeight) private var lineHeight
     @AppStorage(.documentAppearance) private var documentAppearance
+    @AppStorage(.prefersOpaqueBarBackground) private var prefersOpaqueBarBackground
     @AppStorage(.windowAlpha) private var windowAlpha
     
-    @State private var selectingFont: Data?
-    @State private var isMonospacedFontAlertPresented = false
+    @State private var monospacedAlertFont: Data?
     @State private var isRestoringMonospacedFont = false
     
     
     var body: some View {
         
-        Grid(alignment: .leadingFirstTextBaseline, verticalSpacing: isLiquidGlass ? 12 : 8) {
-            GridRow {
-                Text("Standard font:", tableName: "AppearanceSettings")
-                    .gridColumnAlignment(.trailing)
-                    .accessibilityLabeledPair(role: .label, id: "font", in: self.accessibility)
-                
-                FontSettingView(data: $font, fallback: FontType.standard.systemFont(), antialias: $shouldAntialias, ligature: $ligature)
-                    .accessibilityLabeledPair(role: .content, id: "font", in: self.accessibility)
-            }
-            
-            GridRow {
-                Text("Monospaced font:", tableName: "AppearanceSettings")
-                    .gridColumnAlignment(.trailing)
-                    .accessibilityLabeledPair(role: .label, id: "monospacedFont", in: self.accessibility)
-                
-                FontSettingView(data: $monospacedFont, fallback: FontType.monospaced.systemFont(), antialias: $monospacedShouldAntialias, ligature: $monospacedLigature)
-                    .onChange(of: self.monospacedFont) { oldValue, newValue in
-                        if self.isRestoringMonospacedFont {
-                            self.isRestoringMonospacedFont = false
-                            return
-                        }
-                        guard
-                            let newValue,
-                            let font = NSFont(archivedData: newValue),
-                            !font.isFixedPitch
-                        else { return }
-                        
-                        // ignore if only font size changed
-                        if let oldValue,
-                           let oldFont = NSFont(archivedData: oldValue),
-                           font.fontName == oldFont.fontName
-                        { return }
-                        
-                        self.selectingFont = oldValue
-                        self.isMonospacedFontAlertPresented = true
-                    }
-                    .accessibilityLabeledPair(role: .content, id: "monospacedFont", in: self.accessibility)
-                    .alert(String(localized: "MonospacedFontAlert.title", defaultValue: "The selected font doesn’t seem to be monospaced.", table: "AppearanceSettings"), isPresented: $isMonospacedFontAlertPresented, presenting: self.selectingFont) { font in
-                        Button(.ok) {
-                            self.selectingFont = nil
-                        }
-                        Button(.cancel, role: .cancel) {
-                            self.selectingFont = nil
-                            self.isRestoringMonospacedFont = true
-                            self.monospacedFont = font
-                        }
-                    } message: { _ in
-                        Text(String(localized: "MonospacedFontAlert.message", defaultValue: "Do you want to use it for the monospaced font?", table: "AppearanceSettings", comment: "“it” is the selected font in the title."))
-                    }
-            }
-            
-            GridRow {
-                Text("Line height:", tableName: "AppearanceSettings")
-                    .gridColumnAlignment(.trailing)
-                    .accessibilityLabeledPair(role: .label, id: "lineHeight", in: self.accessibility)
-                
-                HStack(alignment: .firstTextBaseline) {
-                    Stepper(value: $lineHeight, in: 0.1...10, step: 0.1, format: .number.precision(.fractionLength(1...2)).numberLocale, label: EmptyView.init)
-                        .monospacedDigit()
-                        .multilineTextAlignment(self.layoutDirection == .rightToLeft ? .leading : .trailing)
-                        .accessibilityValue(String(localized: "\(self.lineHeight, format: .number) times", table: "AppearanceSettings",
-                                                   comment: "accessibility label for line height"))
-                    
-                    Text("times", tableName: "AppearanceSettings", comment: "unit for line height")
-                        .accessibilityHidden(true)
+        VStack {
+            Form {
+                LabeledContent(.init("Standard font:", table: "AppearanceSettings")) {
+                    FontSettingView(data: $font, fallback: FontType.standard.systemFont(), antialias: $shouldAntialias, ligature: $ligature)
                 }
-                .accessibilityLabeledPair(role: .content, id: "lineHeight", in: self.accessibility)
-            }
-            
-            GridRow {
-                Text("Appearance:", tableName: "AppearanceSettings")
-                    .gridColumnAlignment(.trailing)
-                    .accessibilityLabeledPair(role: .label, id: "documentAppearance", in: self.accessibility)
+                .padding(.bottom, Self.verticalSpace)
                 
-                Picker(selection: $documentAppearance) {
+                LabeledContent(.init("Monospaced font:", table: "AppearanceSettings")) {
+                    FontSettingView(data: $monospacedFont, fallback: FontType.monospaced.systemFont(), antialias: $monospacedShouldAntialias, ligature: $monospacedLigature)
+                        .onChange(of: self.monospacedFont) { oldValue, newValue in
+                            if self.isRestoringMonospacedFont {
+                                self.isRestoringMonospacedFont = false
+                                return
+                            }
+                            guard
+                                let newValue,
+                                let font = NSFont(archivedData: newValue),
+                                !font.isFixedPitch
+                            else { return }
+                            
+                            // ignore if only font size changed
+                            if let oldValue,
+                               let oldFont = NSFont(archivedData: oldValue),
+                               font.fontName == oldFont.fontName
+                            { return }
+                            
+                            self.monospacedAlertFont = oldValue
+                        }
+                        .alert(.init("MonospacedFontAlert.title", defaultValue: "The selected font doesn’t seem to be monospaced.", table: "AppearanceSettings"), item: $monospacedAlertFont) { font in
+                            Button(.ok) { }
+                            Button(role: .cancel) {
+                                self.isRestoringMonospacedFont = true
+                                self.monospacedFont = font
+                            }
+                        } message: { _ in
+                            Text(.init("MonospacedFontAlert.message", defaultValue: "Do you want to use it for the monospaced font?", table: "AppearanceSettings", comment: "“it” is the selected font in the title."))
+                        }
+                }
+                .padding(.bottom, Self.verticalSpace)
+                
+                LabeledContent(.init("Line height:", table: "AppearanceSettings")) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Stepper(value: $lineHeight, in: 0.1...10, step: 0.1, format: .number.precision(.fractionLength(1...2)).numberLocale, label: EmptyView.init)
+                            .monospacedDigit()
+                            .multilineTextAlignment(self.layoutDirection == .rightToLeft ? .leading : .trailing)
+                            .accessibilityValue(.init("\(self.lineHeight, format: .number) times", table: "AppearanceSettings",
+                                                      comment: "accessibility label for line height"))
+                        
+                        Text("times", tableName: "AppearanceSettings", comment: "unit for line height")
+                            .accessibilityHidden(true)
+                    }
+                    .labelsHidden()
+                }
+                .padding(.bottom, Self.verticalSpace)
+                
+                Picker(.init("Appearance:", table: "AppearanceSettings"), selection: $documentAppearance) {
                     ForEach(AppearanceMode.allCases, id: \.self) {
                         Text($0.label)
                     }
-                } label: {
-                    EmptyView()
                 }
-                .accessibilityLabeledPair(role: .content, id: "documentAppearance", in: self.accessibility)
                 .pickerStyle(.radioGroup)
                 .horizontalRadioGroupLayout()
-                .labelsHidden()
-            }
-            
-            GridRow(alignment: .firstTextBaseline) {
-                Text("Editor opacity:", tableName: "AppearanceSettings")
-                    .gridColumnAlignment(.trailing)
-                    .accessibilityLabeledPair(role: .label, id: "windowAlpha", in: self.accessibility)
+                .padding(.bottom, Self.verticalSpace)
                 
-                HStack {
-                    if #available(macOS 26, *) {
-                        Slider(value: self.windowAlphaBinding, in: Self.windowAlphaRange) {
+                Picker(.init("Status bar:", table: "AppearanceSettings"), selection: $prefersOpaqueBarBackground) {
+                    Text("Tinted", tableName: "AppearanceSettings", comment: "adjective; radio button; status bar appearance")
+                        .tag(false)
+                    Text("Opaque", tableName: "AppearanceSettings", comment: "adjective; radio button; status bar appearance")
+                        .tag(true)
+                }
+                .pickerStyle(.radioGroup)
+                .horizontalRadioGroupLayout()
+                .padding(.bottom, Self.verticalSpace)
+                
+                LabeledContent(.init("Editor opacity:", table: "AppearanceSettings")) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Slider(value: self.windowAlphaBinding, enabledBounds: Self.windowAlphaRange) {
                             EmptyView()
                         } currentValueLabel: {
                             Text(self.windowAlphaBinding.wrappedValue, format: .percent)
                         } minimumValueLabel: {
-                            OpacitySample(opacity: 0.2)
-                                .help(String(localized: "OpacitySlider.minimumValue.label", defaultValue: "Transparent", table: "AppearanceSettings"))
+                            OpacitySample(opacity: Self.windowAlphaRange.lowerBound)
+                                .frame(height: 20)
+                                .help(.init("OpacitySlider.minimumValue.label", defaultValue: "Transparent", table: "AppearanceSettings"))
                         } maximumValueLabel: {
-                            OpacitySample(opacity: 1)
-                                .help(String(localized: "OpacitySlider.maximumValue.label", defaultValue: "Opaque", table: "AppearanceSettings"))
+                            OpacitySample(opacity: Self.windowAlphaRange.upperBound)
+                                .frame(height: 20)
+                                .help(.init("OpacitySlider.maximumValue.label", defaultValue: "Opaque", table: "AppearanceSettings"))
                         } ticks: {
-                            SliderTickContentForEach(Array(stride(from: 0.2, through: 1, by: 0.1)), id: \.self) { value in
+                            SliderTickContentForEach(Array(stride(from: ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ? 0.2 : 0, through: 1, by: 0.1)), id: \.self) { value in
                                 SliderTick(value)
                             }
                         }
-                        .sensoryFeedback(.levelChange, trigger: self.windowAlpha == 1)
-                        .frame(width: 240)
-                    } else {
-                        Slider(value: self.windowAlphaBinding, in: Self.windowAlphaRange) {
-                            EmptyView()
-                        } minimumValueLabel: {
-                            OpacitySample(opacity: 0.2)
-                                .help(String(localized: "OpacitySlider.minimumValue.label", defaultValue: "Transparent", table: "AppearanceSettings"))
-                        } maximumValueLabel: {
-                            OpacitySample(opacity: 1)
-                                .help(String(localized: "OpacitySlider.maximumValue.label", defaultValue: "Opaque", table: "AppearanceSettings"))
-                        }
-                        .sensoryFeedback(.levelChange, trigger: self.windowAlpha == 1)
-                        .frame(width: 240)
+                        .frame(maxWidth: 260)
+                        
+                        TextField(value: self.windowAlphaBinding, format: .percent.precision(.fractionLength(0)), prompt: Text(1, format: .percent), label: EmptyView.init)
+                            .monospacedDigit()
+                            .multilineTextAlignment(self.layoutDirection == .rightToLeft ? .leading : .trailing)
+                            .frame(width: 64)
                     }
-                    
-                    TextField(value: self.windowAlphaBinding, format: .percent.precision(.fractionLength(0)), prompt: Text(1, format: .percent), label: EmptyView.init)
-                        .monospacedDigit()
-                        .multilineTextAlignment(self.layoutDirection == .rightToLeft ? .leading : .trailing)
-                        .frame(width: isLiquidGlass ? 64 : 48)
+                    .labelsHidden()
                 }
-                .accessibilityLabeledPair(role: .content, id: "windowAlpha", in: self.accessibility)
+                .accessibilityElement(children: .contain)
             }
-            .accessibilityElement(children: .contain)
+            .padding(.bottom)
             
             ThemeView()
-                .padding(.top, 10)
             
             HStack {
                 Spacer()
                 HelpLink(anchor: "settings_appearance")
             }
         }
-        .scenePadding()
-        .frame(width: 620)
+        .frame(width: SettingsPane.width)
     }
     
     
@@ -224,23 +193,26 @@ private struct FontSettingView: View {
     
     var body: some View {
         
-        VStack(alignment: .leading, spacing: isLiquidGlass ? nil : 5) {
+        VStack(alignment: .leading) {
             HStack {
-                AntialiasingText(self.font.wrappedValue.displayNameAndSize)
+                let font = self.font.wrappedValue
+                
+                AntialiasingText(font.displayNameAndSize)
                     .antialiasDisabled(!self.antialias)
-                    .font(nsFont: self.font.wrappedValue.withSize(0))
-                    .help(self.font.wrappedValue.displayNameAndSize)
+                    .font(nsFont: font.withSize(0))
+                    .help(font.displayNameAndSize)
                     .frame(maxWidth: 260)
                     .alignmentGuide(.firstTextBaseline, computeValue: \.height)
-                FontSizeStepper(String(localized: "Font size", table: "AppearanceSettings"), font: self.font)
-                    .accessibilityValue(String(localized: "\(self.font.wrappedValue.pointSize, format: .number) points",
-                                               table: "AppearanceSettings", comment: "accessibility label for font size"))
+                FontSizeStepper(.init("Font size", table: "AppearanceSettings"), font: self.font)
+                    .accessibilityValue(.init("\(font.pointSize, format: .number) points",
+                                              table: "AppearanceSettings", comment: "accessibility label for font size"))
+                    .labelsHidden()
                     .padding(.leading, -4)
-                FontPicker(String(localized: "Select…", table: "AppearanceSettings", comment: "label for font picker button"), selection: self.font)
+                FontPicker(.init("Action.select.ellipsis.label", defaultValue: "Select…"), selection: self.font)
             }
             HStack {
-                Toggle(String(localized: "Antialias", table: "AppearanceSettings"), isOn: $antialias)
-                Toggle(String(localized: "Ligatures", table: "AppearanceSettings"), isOn: $ligature)
+                Toggle(.init("Antialias", table: "AppearanceSettings", comment: "verb; checkbox"), isOn: $antialias)
+                Toggle(.init("Ligatures", table: "AppearanceSettings", comment: "noun; checkbox"), isOn: $ligature)
             }.controlSize(.small)
         }
     }
@@ -259,21 +231,22 @@ private extension NSFont {
 
 private extension AppearanceMode {
     
-    var label: String {
+    var label: LocalizedStringResource {
         
         switch self {
             case .default:
-                String(localized: "AppearanceMode.automatic.label",
-                       defaultValue: "Match System",
-                       table: "AppearanceSettings")
+                .init("AppearanceMode.automatic.label",
+                      defaultValue: "Match System",
+                      table: "AppearanceSettings",
+                      comment: "verb; radio button; use the system’s appearance setting")
             case .light:
-                String(localized: "AppearanceMode.light.label",
-                       defaultValue: "Light",
-                       table: "AppearanceSettings")
+                .init("AppearanceMode.light.label",
+                      defaultValue: "Light",
+                      table: "AppearanceSettings")
             case .dark:
-                String(localized: "AppearanceMode.dark.label",
-                       defaultValue: "Dark",
-                       table: "AppearanceSettings")
+                .init("AppearanceMode.dark.label",
+                      defaultValue: "Dark",
+                      table: "AppearanceSettings")
         }
     }
 }
@@ -283,6 +256,7 @@ private extension AppearanceMode {
 
 #Preview {
     AppearanceSettingsView()
+        .scenePadding()
 }
 
 #Preview("FontSettingView") {
@@ -290,5 +264,5 @@ private extension AppearanceMode {
     @Previewable @State var ligature = false
     
     FontSettingView(data: .constant(Data()), fallback: .systemFont(ofSize: 0), antialias: $antialias, ligature: $ligature)
-        .padding()
+        .scenePadding()
 }

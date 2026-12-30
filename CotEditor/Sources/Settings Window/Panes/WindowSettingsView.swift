@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2014-2025 1024jp
+//  © 2014-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -37,8 +37,6 @@ struct WindowSettingsView: View {
     @AppStorage(.windowHeight) private var windowHeight
     
     @AppStorage(.showLineNumbers) private var showLineNumbers
-    @available(macOS, deprecated: 26)
-    @AppStorage(.showLineNumberSeparator) private var showLineNumberSeparator
     @AppStorage(.showInvisibles) private var showInvisibles
     @AppStorage(.showInvisibleNewLine) private var showInvisibleNewLine
     @AppStorage(.showInvisibleTab) private var showInvisibleTab
@@ -69,13 +67,13 @@ struct WindowSettingsView: View {
         Grid(alignment: .leadingFirstTextBaseline, verticalSpacing: 8) {
             GridRow(alignment: .lastTextBaseline) {
                 Text("Open documents in tabs:", tableName: "WindowSettings",
-                     comment: "Omit “documents” if label becomes too long.")
+                     comment: "Omit “documents” if the text becomes too long.")
                     .accessibilityLabeledPair(role: .label, id: "windowTabbing", in: self.accessibility)
                 
                 Picker(selection: $windowTabbing) {
                     Text(
-                        AttributedString(localized: "Respect System Setting", table: "WindowSettings") +
-                        AttributedString(" (\(NSWindow.userTabbingPreference.label))",
+                        AttributedString(localized: "Respect System Setting", table: "WindowSettings", comment: "verb; menu item") +
+                        AttributedString(" (\(String(localized: NSWindow.userTabbingPreference.label)))",
                                          attributes: .init().foregroundColor(.secondary))
                     ).tag(-1)
                     
@@ -87,7 +85,6 @@ struct WindowSettingsView: View {
                 } label: {
                     EmptyView()
                 }
-                .fixedSize()
                 .accessibilityLabeledPair(role: .content, id: "windowTabbing", in: self.accessibility)
             }
             
@@ -102,7 +99,7 @@ struct WindowSettingsView: View {
                             TextField(value: $windowWidth, format: .number, prompt: Text("Auto", tableName: "WindowSettings", comment: "placeholder for window size field"), label: EmptyView.init)
                                 .monospacedDigit()
                                 .multilineTextAlignment(self.layoutDirection == .rightToLeft ? .leading : .trailing)
-                                .frame(width: 64)
+                                .frame(width: 72)
                                 .accessibilityLabeledPair(role: .content, id: "windowWidth", in: self.accessibility)
                             Text("Width", tableName: "WindowSettings")
                                 .controlSize(.small)
@@ -110,7 +107,7 @@ struct WindowSettingsView: View {
                                 .accessibilityLabeledPair(role: .label, id: "windowWidth", in: self.accessibility)
                         }
                         Text("px", tableName: "WindowSettings", comment: "length unit following an input field")
-                            .accessibilityLabel(String(localized: "pixels", table: "WindowSettings", comment: "accessibility label for “px”"))
+                            .accessibilityLabel(.init("pixels", table: "WindowSettings", comment: "accessibility label for “px”"))
                     }
                     .accessibilityElement(children: .contain)
                     
@@ -119,15 +116,15 @@ struct WindowSettingsView: View {
                             TextField(value: $windowHeight, format: .number, prompt: Text("Auto", tableName: "WindowSettings", comment: "placeholder for window size field"), label: EmptyView.init)
                                 .monospacedDigit()
                                 .multilineTextAlignment(self.layoutDirection == .rightToLeft ? .leading : .trailing)
-                                .frame(width: 64)
-                                .accessibilityLabeledPair(role: .label, id: "windowHeight", in: self.accessibility)
+                                .frame(width: 72)
+                                .accessibilityLabeledPair(role: .content, id: "windowHeight", in: self.accessibility)
                             Text("Height", tableName: "WindowSettings")
                                 .controlSize(.small)
                                 .accessibilitySortPriority(1)
-                                .accessibilityLabeledPair(role: .content, id: "windowHeight", in: self.accessibility)
+                                .accessibilityLabeledPair(role: .label, id: "windowHeight", in: self.accessibility)
                         }
                         Text("px", tableName: "WindowSettings", comment: "length unit following an input field")
-                            .accessibilityLabel(String(localized: "pixels", table: "WindowSettings", comment: "accessibility label for “px”"))
+                            .accessibilityLabel(.init("pixels", table: "WindowSettings", comment: "accessibility label for “px”"))
                     }
                     .accessibilityElement(children: .contain)
                 }
@@ -141,35 +138,31 @@ struct WindowSettingsView: View {
                 Text("Show:", tableName: "WindowSettings")
                     .gridColumnAlignment(.trailing)
                 
-                VStack(alignment: .leading, spacing: isLiquidGlass ? nil : 6) {
-                    Toggle(String(localized: "Line numbers", table: "WindowSettings"), isOn: $showLineNumbers)
-                    if #unavailable(macOS 26) {
-                        Toggle(String(localized: "Draw separator", table: "WindowSettings"), isOn: $showLineNumberSeparator)
-                            .disabled(!self.showLineNumbers)
-                            .padding(.leading, 20)
-                    }
+                VStack(alignment: .leading) {
+                    Toggle(.init("Line numbers", table: "WindowSettings", comment: "noun; checkbox"), isOn: $showLineNumbers)
                     
-                    Toggle(String(localized: "Invisible characters", table: "WindowSettings"), isOn: $showInvisibles)
-                    Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: isLiquidGlass ? nil : 6) {
+                    Toggle(.init("Invisible characters", table: "WindowSettings", comment: "noun; checkbox"), isOn: $showInvisibles)
+                    Grid(alignment: .leading, horizontalSpacing: 12) {
                         GridRow {
-                            Toggle(String(localized: "Line ending", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleNewLine)
-                            Toggle(String(localized: "Tab", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleTab)
-                            Toggle(String(localized: "Space", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleSpace)
+                            Toggle(.init("Line ending", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleNewLine)
+                            Toggle(.init("Tab", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleTab)
+                            Toggle(.init("Space", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleSpace)
                         }
                         GridRow {
-                            Toggle(String(localized: "Other whitespace", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleWhitespaces)
-                            Toggle(String(localized: "Other control characters", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleControl)
+                            Toggle(.init("Other whitespace", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleWhitespaces)
+                            Toggle(.init("Other control characters", table: "WindowSettings", comment: "invisible character type"), isOn: $showInvisibleControl)
                                 .gridCellColumns(2)
                         }
                     }
                     .padding(.leading, 20)
                     .fixedSize()
                     
-                    Toggle(String(localized: "Indent guides", table: "WindowSettings"), isOn: $showIndentGuides)
+                    Toggle(.init("Indent guides", table: "WindowSettings", comment: "noun; checkbox"), isOn: $showIndentGuides)
                     HStack(alignment: .firstTextBaseline) {
-                        Toggle(String(localized: "Page guide at column:", table: "WindowSettings"), isOn: $showPageGuide)
+                        Toggle(.init("Page guide at column:", table: "WindowSettings"), isOn: $showPageGuide)
+                            .fixedSize()
                         StepperNumberField(value: $pageGuideColumn, default: UserDefaults.standard[initial: .pageGuideColumn], in: 1...999)
-                            .accessibilityLabel(String(localized: "Page guide at column:", table: "WindowSettings"))
+                            .accessibilityLabel(.init("Page guide at column:", table: "WindowSettings", comment: "followed by a number field for the column"))
                             .disabled(!self.showPageGuide)
                     }
                 }
@@ -179,7 +172,7 @@ struct WindowSettingsView: View {
                 Text("Current line:", tableName: "WindowSettings")
                     .gridColumnAlignment(.trailing)
                 
-                Toggle(String(localized: "Change background color", table: "WindowSettings"), isOn: $highlightCurrentLine)
+                Toggle(.init("Change background color", table: "WindowSettings", comment: "verb; checkbox"), isOn: $highlightCurrentLine)
             }
             
             Divider()
@@ -189,14 +182,14 @@ struct WindowSettingsView: View {
                 Text("Line wrapping:", tableName: "WindowSettings")
                     .gridColumnAlignment(.trailing)
                 
-                VStack(alignment: .leading, spacing: isLiquidGlass ? nil : 6) {
-                    Toggle(String(localized: "Wrap lines to editor width", table: "WindowSettings"), isOn: $wrapLines)
+                VStack(alignment: .leading) {
+                    Toggle(.init("Wrap lines to editor width", table: "WindowSettings", comment: "Refer to the same expression in Script Editor.app"), isOn: $wrapLines)
                     HStack(alignment: .firstTextBaseline) {
-                        Toggle(String(localized: "Indent wrapped lines by", table: "WindowSettings"), isOn: $enablesHangingIndent)
+                        Toggle(.init("Indent wrapped lines by", table: "WindowSettings", comment: "Refer to the same expression in Script Editor.app"), isOn: $enablesHangingIndent)
                         StepperNumberField(value: $hangingIndentWidth, default: UserDefaults.standard[initial: .hangingIndentWidth], in: 0...99)
                             .disabled(!self.enablesHangingIndent)
-                            .accessibilityLabel(String(localized: "wrapped line indent spaces", table: "WindowSettings", comment: "accessibility label"))
-                        Text("spaces", tableName: "WindowSettings", comment: "unit for indentation")
+                            .accessibilityLabel(.init("wrapped line indent spaces", table: "WindowSettings", comment: "accessibility label (Refer to the same expression in Script Editor.app)"))
+                        Text("spaces", tableName: "WindowSettings", comment: "unit for indentation; Refer to the same expression in Script Editor.app")
                     }
                 }
             }
@@ -238,16 +231,16 @@ struct WindowSettingsView: View {
                     .accessibilityLabeledPair(role: .label, id: "sideBarShows", in: self.accessibility)
                     .gridColumnAlignment(.trailing)
                 
-                HStack(alignment: .firstTextBaseline, spacing: 20) {
-                    VStack(alignment: .leading, spacing: isLiquidGlass ? nil : 6) {
-                        Toggle(String(localized: "Line count", table: "WindowSettings"), isOn: $showStatusBarLines)
-                        Toggle(String(localized: "Character count", table: "WindowSettings"), isOn: $showStatusBarChars)
-                        Toggle(String(localized: "Word count", table: "WindowSettings"), isOn: $showStatusBarWords)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    VStack(alignment: .leading) {
+                        Toggle(.init("Line count", table: "WindowSettings"), isOn: $showStatusBarLines)
+                        Toggle(.init("Character count", table: "WindowSettings"), isOn: $showStatusBarChars)
+                        Toggle(.init("Word count", table: "WindowSettings"), isOn: $showStatusBarWords)
                     }
-                    VStack(alignment: .leading, spacing: isLiquidGlass ? nil : 6) {
-                        Toggle(String(localized: "Location", table: "WindowSettings"), isOn: $showStatusBarLocation)
-                        Toggle(String(localized: "Current line", table: "WindowSettings"), isOn: $showStatusBarLine)
-                        Toggle(String(localized: "Current column", table: "WindowSettings"), isOn: $showStatusBarColumn)
+                    VStack(alignment: .leading) {
+                        Toggle(.init("Location", table: "WindowSettings"), isOn: $showStatusBarLocation)
+                        Toggle(.init("Current line", table: "WindowSettings"), isOn: $showStatusBarLine)
+                        Toggle(.init("Current column", table: "WindowSettings"), isOn: $showStatusBarColumn)
                     }
                 }
                 .accessibilityLabeledPair(role: .content, id: "sideBarShows", in: self.accessibility)
@@ -259,29 +252,28 @@ struct WindowSettingsView: View {
                 HelpLink(anchor: "settings_window")
             }.padding(.top, -8)
         }
-        .scenePadding()
-        .frame(minWidth: 620)
+        .frame(minWidth: SettingsPane.width)
     }
 }
 
 
 private extension NSWindow.UserTabbingPreference {
     
-    var label: String {
+    var label: LocalizedStringResource {
         
         switch self {
             case .manual:
-                String(localized: "Never",
-                       table: "WindowSettings",
-                       comment: "window tabbing option")
+                .init("Never",
+                      table: "WindowSettings",
+                      comment: "window tabbing option")
             case .always:
-                String(localized: "Always",
-                       table: "WindowSettings",
-                       comment: "window tabbing option")
+                .init("Always",
+                      table: "WindowSettings",
+                      comment: "window tabbing option")
             case .inFullScreen:
-                String(localized: "Automatically",
-                       table: "WindowSettings",
-                       comment: "window tabbing option")
+                .init("Automatically",
+                      table: "WindowSettings",
+                      comment: "window tabbing option")
             @unknown default:
                 fatalError()
         }
@@ -291,24 +283,24 @@ private extension NSWindow.UserTabbingPreference {
 
 private extension WritingDirection {
     
-    var label: String {
+    var label: LocalizedStringResource {
         
         switch self {
             case .leftToRight:
-                String(localized: "WritingDirection.leftToRight.label",
-                       defaultValue: "Left to right",
-                       table: "WindowSettings",
-                       comment: "writing direction option")
+                .init("WritingDirection.leftToRight.label",
+                      defaultValue: "Left to right",
+                      table: "WindowSettings",
+                      comment: "writing direction option")
             case .rightToLeft:
-                String(localized: "WritingDirection.rightToLeft.label",
-                       defaultValue: "Right to left",
-                       table: "WindowSettings",
-                       comment: "writing direction option")
+                .init("WritingDirection.rightToLeft.label",
+                      defaultValue: "Right to left",
+                      table: "WindowSettings",
+                      comment: "writing direction option")
             case .vertical:
-                String(localized: "WritingDirection.vertical.label",
-                       defaultValue: "Vertical",
-                       table: "WindowSettings",
-                       comment: "writing direction option")
+                .init("WritingDirection.vertical.label",
+                      defaultValue: "Vertical",
+                      table: "WindowSettings",
+                      comment: "writing direction option")
         }
     }
 }
@@ -318,4 +310,5 @@ private extension WritingDirection {
 
 #Preview {
     WindowSettingsView()
+        .scenePadding()
 }

@@ -1,5 +1,5 @@
 //
-//  PrintAccessoryViewController.swift
+//  PrintPanelAccessoryController.swift
 //
 //  CotEditor
 //  https://coteditor.com
@@ -470,7 +470,8 @@ private extension PrintInfoType {
             case .printDate:
                 String(localized: "PrintInfoType.printDate.label",
                        defaultValue: "Print Date",
-                       table: "PrintAccessory")
+                       table: "PrintAccessory",
+                       comment: "noun; the date the document is printed")
             case .lastModifiedDate:
                 String(localized: "PrintInfoType.lastModifiedDate.label",
                        defaultValue: "Last Modified Date",
@@ -497,9 +498,7 @@ private extension AlignmentType {
     
     @MainActor static func setup(segmentedControl: NSSegmentedControl) {
         
-        if #available(macOS 26, *) {
-            segmentedControl.borderShape = .capsule
-        }
+        segmentedControl.borderShape = .capsule
         
         for type in self.allCases {
             segmentedControl.setToolTip(type.label, forSegment: type.rawValue)

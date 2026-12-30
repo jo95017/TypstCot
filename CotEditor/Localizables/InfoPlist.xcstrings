@@ -3,12 +3,6 @@
   "strings" : {
     "AWK script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AWK скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37,6 +31,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script AWK"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AWK स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AWK-szkript"
           }
         },
         "it" : {
@@ -78,13 +84,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWK"
+            "value" : "Скрипт AWK"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AWK betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт AWK"
           }
         },
         "zh-Hans" : {
@@ -109,16 +121,10 @@
     },
     "BibTeX bibliography" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BibTeX библиография"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "BibTeX Bibliografie"
+            "value" : "BibTeX bibliografie"
           }
         },
         "de" : {
@@ -143,6 +149,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliographie BibTeX"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BibTeX ग्रंथसूची"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BibTeX-irodalomjegyzék"
           }
         },
         "it" : {
@@ -184,13 +202,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "BibTeX"
+            "value" : "Библиография BibTeX"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "BibTeX kaynakça"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бібліографія BibTeX"
           }
         },
         "zh-Hans" : {
@@ -215,16 +239,10 @@
     },
     "C header" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C заглавка"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C header"
+            "value" : "Hlavičkový soubor C"
           }
         },
         "de" : {
@@ -248,13 +266,25 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Header C"
+            "value" : "En-tête C"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C हेडर"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C-fejléc"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Intestazione C"
+            "value" : "Intestazione C"
           }
         },
         "ja" : {
@@ -290,13 +320,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Заголовок C"
+            "value" : "Заголовочный файл C"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "C üstbilgisi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заголовок C"
           }
         },
         "zh-Hans" : {
@@ -321,12 +357,6 @@
     },
     "C source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C източник"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -355,6 +385,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source C"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C-forráskód"
           }
         },
         "it" : {
@@ -396,13 +438,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исходник C"
+            "value" : "Исходный код C"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "C kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код C"
           }
         },
         "zh-Hans" : {
@@ -427,12 +475,6 @@
     },
     "C# source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C# източник"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -461,6 +503,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source C#"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C# सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C#-forráskód"
           }
         },
         "it" : {
@@ -502,13 +556,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исходник C#"
+            "value" : "Исходный код C#"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "C# kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код C#"
           }
         },
         "zh-Hans" : {
@@ -533,16 +593,10 @@
     },
     "C++ header" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C++ заглавка"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C++ header"
+            "value" : "Hlavičkový soubor C++"
           }
         },
         "de" : {
@@ -566,7 +620,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Header C++"
+            "value" : "En-tête C++"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C++ हेडर"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C++-fejléc"
           }
         },
         "it" : {
@@ -608,13 +674,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Заголовок C++"
+            "value" : "Заголовочный файл C++"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "C++ üstbilgisi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заголовок C++"
           }
         },
         "zh-Hans" : {
@@ -639,12 +711,6 @@
     },
     "C++ source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C++ източник"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -666,13 +732,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "fuente de C++"
+            "value" : "Fuente de C++"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source C++"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C++ सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C++-forráskód"
           }
         },
         "it" : {
@@ -714,13 +792,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исходник C++"
+            "value" : "Исходный код C++"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "C++ kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код C++"
           }
         },
         "zh-Hans" : {
@@ -745,12 +829,6 @@
     },
     "Cascading Style Sheet" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Каскаден стилов лист"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -779,6 +857,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feuille de style CSS"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैस्केडिंग स्टाइल शीट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSS-stíluslap"
           }
         },
         "it" : {
@@ -820,13 +910,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CSS"
+            "value" : "Каскадная таблица стилей"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CSS"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каскадна таблиця стилів CSS"
           }
         },
         "zh-Hans" : {
@@ -853,12 +949,6 @@
       "comment" : "Bundle name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CotEditor"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -956,12 +1046,6 @@
       "comment" : "Accessibility Bundle Name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Редактор на детско легло"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -993,6 +1077,18 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cot editor"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉट एडिटर"
+          }
+        },
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cot editor"
@@ -1046,6 +1142,12 @@
             "value" : "Cot editor"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cot editor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1068,12 +1170,6 @@
     },
     "Configuration" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Конфигурация"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1104,6 +1200,18 @@
             "value" : "Configuration"
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉन्फ़िगरेशन"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurációs fájl"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1119,7 +1227,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configuration"
+            "value" : "구성"
           }
         },
         "nl" : {
@@ -1152,6 +1260,12 @@
             "value" : "Yapılandırma"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфігурація"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1174,16 +1288,10 @@
     },
     "CotEditor Replace Definition" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CotEditor Замени дефиницията"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Definice nahrazení CotEditor"
+            "value" : "Definice nahrazení CotEditoru"
           }
         },
         "de" : {
@@ -1208,6 +1316,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liste de remplacements CotEditor"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor रिप्लेस परिभाषा"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor-cseredefiníció"
           }
         },
         "it" : {
@@ -1243,7 +1363,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Substituição de definição do CotEditor"
+            "value" : "Definição de Substituição do CotEditor"
           }
         },
         "ru" : {
@@ -1255,7 +1375,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CotEditor değişiklik tanımı"
+            "value" : "CotEditor Değiştirme Tanımı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл замін CotEditor"
           }
         },
         "zh-Hans" : {
@@ -1280,12 +1406,6 @@
     },
     "CotEditor Settings Archive" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CotEditor Архив на настройките"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1312,14 +1432,26 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Archive des paramètres CotEditor"
+            "state" : "translated",
+            "value" : "Archive des réglages CotEditor"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor सेटिंग आर्काइव"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor-beállításarchívum"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Archivio Impostazioni CotEditor"
+            "value" : "Archivio impostazioni CotEditor"
           }
         },
         "ja" : {
@@ -1349,7 +1481,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arquivo de Configurações do CotEditor"
+            "value" : "Arquivo de Ajustes do CotEditor"
           }
         },
         "ru" : {
@@ -1362,6 +1494,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CotEditor Ayarları Arşivi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архів параметрів CotEditor"
           }
         },
         "zh-Hans" : {
@@ -1386,12 +1524,6 @@
     },
     "CotEditor Syntax" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CotEditor Синтаксис"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1420,6 +1552,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Syntaxe CotEditor"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor सिंटैक्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor-szintaxis"
           }
         },
         "it" : {
@@ -1461,13 +1605,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CotEditor Синтаксис"
+            "value" : "Синтаксис CotEditor"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CotEditor Sözdizimi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синтаксис CotEditor"
           }
         },
         "zh-Hans" : {
@@ -1492,12 +1642,6 @@
     },
     "CotEditor Theme" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CotEditor Тема"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1526,6 +1670,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thème CotEditor"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor थीम"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor-téma"
           }
         },
         "it" : {
@@ -1576,6 +1732,12 @@
             "value" : "CotEditor teması"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема CotEditor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1598,12 +1760,6 @@
     },
     "D source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "D източник"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1632,6 +1788,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source D"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D-forráskód"
           }
         },
         "it" : {
@@ -1673,13 +1841,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исходник D"
+            "value" : "Исходный код D"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "D kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код D"
           }
         },
         "zh-Hans" : {
@@ -1704,12 +1878,6 @@
     },
     "Dart script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дартс скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1738,6 +1906,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Dart"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dart स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dart-szkript"
           }
         },
         "it" : {
@@ -1779,13 +1959,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dart"
+            "value" : "Скрипт Dart"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dart betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Dart"
           }
         },
         "zh-Hans" : {
@@ -1810,12 +1996,6 @@
     },
     "Diff" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "разл"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1841,6 +2021,18 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff"
+          }
+        },
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diff"
@@ -1894,6 +2086,12 @@
             "value" : "Diff"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1916,12 +2114,6 @@
     },
     "Fortran source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Източник на Fortran"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1950,6 +2142,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source Fortran"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortran सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortran-forráskód"
           }
         },
         "it" : {
@@ -1991,13 +2195,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fortran"
+            "value" : "Исходный код Fortran"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fortran kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код Fortran"
           }
         },
         "zh-Hans" : {
@@ -2022,12 +2232,6 @@
     },
     "Go script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2056,6 +2260,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Go"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go-szkript"
           }
         },
         "it" : {
@@ -2097,7 +2313,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GO"
+            "value" : "Скрипт Go"
           }
         },
         "tr" : {
@@ -2106,16 +2322,22 @@
             "value" : "Go betiği"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Go"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go 脚本"
+            "value" : "Go脚本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go 腳本"
+            "value" : "Go腳本"
           }
         },
         "zh-HK" : {
@@ -2128,12 +2350,6 @@
     },
     "Haskell script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хаскел скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2162,6 +2378,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Haskell"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haskell स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haskell-szkript"
           }
         },
         "it" : {
@@ -2203,13 +2431,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haskell"
+            "value" : "Скрипт Haskell"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haskell betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Haskell"
           }
         },
         "zh-Hans" : {
@@ -2234,12 +2468,6 @@
     },
     "HTML document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTML документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2268,6 +2496,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document HTML"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML-dokumentum"
           }
         },
         "it" : {
@@ -2309,13 +2549,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HTML"
+            "value" : "Документ HTML"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "HTML belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ HTML"
           }
         },
         "zh-Hans" : {
@@ -2340,12 +2586,6 @@
     },
     "INI" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "INI"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2371,6 +2611,18 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INI"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INI"
+          }
+        },
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "INI"
@@ -2424,6 +2676,12 @@
             "value" : "INI"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INI"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2446,12 +2704,6 @@
     },
     "Java source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Източник на Java"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2480,6 +2732,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source Java"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Java सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Java-forráskód"
           }
         },
         "it" : {
@@ -2521,13 +2785,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Java"
+            "value" : "Исходный код Java"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Java kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код Java"
           }
         },
         "zh-Hans" : {
@@ -2552,12 +2822,6 @@
     },
     "JavaScript" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JavaScript"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2579,10 +2843,22 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Javascript"
+            "value" : "JavaScript"
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JavaScript"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JavaScript"
+          }
+        },
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "JavaScript"
@@ -2609,7 +2885,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Javscript"
+            "value" : "JavaScript"
           }
         },
         "pl" : {
@@ -2631,6 +2907,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JavaScript"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "JavaScript"
@@ -2658,12 +2940,6 @@
     },
     "JSON document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JSON документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2692,6 +2968,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document JSON"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON-dokumentum"
           }
         },
         "it" : {
@@ -2733,13 +3021,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "JSON"
+            "value" : "Документ JSON"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "JSON belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ JSON"
           }
         },
         "zh-Hans" : {
@@ -2764,12 +3058,6 @@
     },
     "Julia script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сценарият на Джулия"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2798,6 +3086,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Julia"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Julia स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Julia-szkript"
           }
         },
         "it" : {
@@ -2839,13 +3139,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Julia"
+            "value" : "Скрипт Julia"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Julia betiğe"
+            "value" : "Julia betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Julia"
           }
         },
         "zh-Hans" : {
@@ -2870,12 +3176,6 @@
     },
     "Kotlin script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Котлин скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2904,6 +3204,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Kotlin"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kotlin स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kotlin-szkript"
           }
         },
         "it" : {
@@ -2945,13 +3257,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kotlin"
+            "value" : "Скрипт Kotlin"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kotlin betiğe"
+            "value" : "Kotlin betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Kotlin"
           }
         },
         "zh-Hans" : {
@@ -2976,12 +3294,6 @@
     },
     "Lisp script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lisp скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3010,6 +3322,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Lisp"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisp स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisp-szkript"
           }
         },
         "it" : {
@@ -3051,13 +3375,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LISP"
+            "value" : "Скрипт Lisp"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lisp betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Lisp"
           }
         },
         "zh-Hans" : {
@@ -3082,12 +3412,6 @@
     },
     "Lua script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lua скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3116,6 +3440,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Lua"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua-szkript"
           }
         },
         "it" : {
@@ -3157,13 +3493,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LUA"
+            "value" : "Скрипт Lua"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lua betiğe"
+            "value" : "Lua betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Lua"
           }
         },
         "zh-Hans" : {
@@ -3188,12 +3530,6 @@
     },
     "Markdown document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Markdown документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3222,6 +3558,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document Markdown"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown-dokumentum"
           }
         },
         "it" : {
@@ -3263,13 +3611,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Markdown"
+            "value" : "Документ Markdown"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Markdown belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ Markdown"
           }
         },
         "zh-Hans" : {
@@ -3294,12 +3648,6 @@
     },
     "Mojo script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mojo скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3328,6 +3676,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Mojo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mojo स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mojo-szkript"
           }
         },
         "it" : {
@@ -3369,13 +3729,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mojo"
+            "value" : "Скрипт Mojo"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mojo betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Mojo"
           }
         },
         "zh-Hans" : {
@@ -3402,16 +3768,10 @@
       "comment" : "Privacy - AppleEvents Sending Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CotEditor се нуждае от вашето одобрение, за да контролира други приложения с AppleScript."
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CotEditor potřebuje souhlas uživatele k ovládání jiných aplikací pomocí AppleScriptu."
+            "value" : "CotEditor potřebuje souhlas uživatele k ovládání jiných aplikací pomocí AppleScriptu."
           }
         },
         "de" : {
@@ -3435,13 +3795,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CotEditor necesita tu aprobación para controlar otras aplicaciones con AppleScript"
+            "value" : "CotEditor necesita tu aprobación para controlar otras aplicaciones con AppleScript."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CotEditor a besoin de votre autorisation pour contrôler les autres applications avec AppleScript."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अन्य एप्लिकेशन को AppleScript से नियंत्रित करने के लिए CotEditor को आपकी स्वीकृति चाहिए।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A CotEditornak engedélyre van szüksége ahhoz, hogy AppleScripttel más alkalmazásokat vezéreljen."
           }
         },
         "it" : {
@@ -3477,19 +3849,25 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O CotEditor precisa de aprovação do usuário para controlar outros aplicativos via AppleScript."
+            "value" : "O CotEditor precisa da sua aprovação para controlar outros aplicativos via AppleScript."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CotEditor необходимо разрешение на использование AppleScript."
+            "value" : "Для управления другими приложениями с помощью AppleScript приложению CotEditor требуется Ваше разрешение."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CotEditor, başka uygulamaları AppleScript ile denetlemek için kullanıcı onayına gereksinim duyuyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CotEditor потрібен дозвіл на керування іншими програмами за допомогою AppleScript."
           }
         },
         "zh-Hans" : {
@@ -3516,12 +3894,6 @@
       "comment" : "Copyright (human-readable)",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "© 2005-2009 nakamuxu\n© 2011, 2014 usami-k\n© 2013-2026 1024jp"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -3533,12 +3905,6 @@
     },
     "Perl script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perl скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3567,6 +3933,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Perl"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perl स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perl-szkript"
           }
         },
         "it" : {
@@ -3608,13 +3986,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Perl"
+            "value" : "Скрипт Perl"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Perl betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Perl"
           }
         },
         "zh-Hans" : {
@@ -3639,12 +4023,6 @@
     },
     "PHP script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PHP скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3673,6 +4051,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script PHP"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHP स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHP-szkript"
           }
         },
         "it" : {
@@ -3714,13 +4104,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PHP"
+            "value" : "Скрипт PHP"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "PHP betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт PHP"
           }
         },
         "zh-Hans" : {
@@ -3745,16 +4141,10 @@
     },
     "Plain text document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обикновен текстов документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prostý text dokument"
+            "value" : "Prostý textový dokument"
           }
         },
         "de" : {
@@ -3779,6 +4169,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document format texte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्लेन टेक्स्ट दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyszerű szöveges dokumentum"
           }
         },
         "it" : {
@@ -3820,13 +4222,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текстовой документ"
+            "value" : "Документ простого текста"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Düz metin belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ простого тексту"
           }
         },
         "zh-Hans" : {
@@ -3851,12 +4259,6 @@
     },
     "Python script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Python скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3878,13 +4280,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Script Puthon"
+            "value" : "Script Python"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Python"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-szkript"
           }
         },
         "it" : {
@@ -3926,13 +4340,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Python"
+            "value" : "Скрипт Python"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Python betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Python"
           }
         },
         "zh-Hans" : {
@@ -3957,12 +4377,6 @@
     },
     "reStructured Text document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Реструктуриран текстов документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3984,7 +4398,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Documento de texto reestructurado"
+            "value" : "Documento reStructuredText"
           }
         },
         "fr" : {
@@ -3993,10 +4407,22 @@
             "value" : "Document reStructured"
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reStructured Text दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reStructuredText-dokumentum"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Documento di testo riStrutturato"
+            "value" : "Documento reStructuredText"
           }
         },
         "ja" : {
@@ -4032,13 +4458,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст в формате reStructured"
+            "value" : "Документ reStructuredText"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "reStructured Text belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ reStructured Text"
           }
         },
         "zh-Hans" : {
@@ -4063,12 +4495,6 @@
     },
     "Ruby script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruby скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4097,6 +4523,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Ruby"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruby स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruby-szkript"
           }
         },
         "it" : {
@@ -4138,13 +4576,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruby"
+            "value" : "Скрипт Ruby"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ruby betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Ruby"
           }
         },
         "zh-Hans" : {
@@ -4169,12 +4613,6 @@
     },
     "Rust script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rust скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4203,6 +4641,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script Rust"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rust-szkript"
           }
         },
         "it" : {
@@ -4244,13 +4694,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rust"
+            "value" : "Скрипт Rust"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rust betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Rust"
           }
         },
         "zh-Hans" : {
@@ -4275,12 +4731,6 @@
     },
     "Scala source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Източник на Scala"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4308,7 +4758,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Script Scala"
+            "value" : "Source Scala"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scala सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scala-forráskód"
           }
         },
         "it" : {
@@ -4320,7 +4782,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scalaスクリプト"
+            "value" : "Scalaソース"
           }
         },
         "ko" : {
@@ -4350,13 +4812,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scala"
+            "value" : "Исходный код Scala"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scala kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код Scala"
           }
         },
         "zh-Hans" : {
@@ -4381,12 +4849,6 @@
     },
     "Scalable Vector Graphics" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мащабируема векторна графика"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4408,13 +4870,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gráficos vectoriales escalables\""
+            "value" : "Gráficos vectoriales escalables"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "SVG"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्केलेबल वेक्टर ग्राफ़िक्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVG-kép"
           }
         },
         "it" : {
@@ -4456,13 +4930,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SVG"
+            "value" : "Масштабируемая векторная графика"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "SVG"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVG-файл"
           }
         },
         "zh-Hans" : {
@@ -4487,12 +4967,6 @@
     },
     "Scheme script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скрипт на схема"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4523,10 +4997,22 @@
             "value" : "Script Scheme"
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheme स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheme-szkript"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Script Schema"
+            "value" : "Script Scheme"
           }
         },
         "ja" : {
@@ -4562,13 +5048,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scheme"
+            "value" : "Скрипт Scheme"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scheme betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Scheme"
           }
         },
         "zh-Hans" : {
@@ -4593,12 +5085,6 @@
     },
     "Shell script" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shell скрипт"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4626,7 +5112,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Source Shell"
+            "value" : "Script Shell"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेल स्क्रिप्ट"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Héjszkript"
           }
         },
         "it" : {
@@ -4668,13 +5166,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell"
+            "value" : "Скрипт командной оболочки"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kabuk betiği"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт Shell"
           }
         },
         "zh-Hans" : {
@@ -4699,12 +5203,6 @@
     },
     "SQL source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SQL източник"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4732,7 +5230,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Script SQL"
+            "value" : "Source SQL"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQL सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQL-forráskód"
           }
         },
         "it" : {
@@ -4774,13 +5284,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SQL"
+            "value" : "Исходный код SQL"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "SQL kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код SQL"
           }
         },
         "zh-Hans" : {
@@ -4805,12 +5321,6 @@
     },
     "Swift source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бърз източник"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4839,6 +5349,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source Swift"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swift सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swift-forráskód"
           }
         },
         "it" : {
@@ -4880,13 +5402,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Swift"
+            "value" : "Исходный код Swift"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Swift kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код Swift"
           }
         },
         "zh-Hans" : {
@@ -4911,12 +5439,6 @@
     },
     "TeX document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TeX документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4926,7 +5448,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TeX-Document"
+            "value" : "TeX-Dokument"
           }
         },
         "en-GB" : {
@@ -4945,6 +5467,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document TeX"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TeX दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TeX-dokumentum"
           }
         },
         "it" : {
@@ -4986,13 +5520,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TeX"
+            "value" : "Документ TeX"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "TeX belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ TeX"
           }
         },
         "zh-Hans" : {
@@ -5017,12 +5557,6 @@
     },
     "Textile document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Текстилен документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5044,13 +5578,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dcumento Textile"
+            "value" : "Documento Textile"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document Textile"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textile दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textile-dokumentum"
           }
         },
         "it" : {
@@ -5074,7 +5620,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Textile-dcoument"
+            "value" : "Textile-document"
           }
         },
         "pl" : {
@@ -5092,13 +5638,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Textile"
+            "value" : "Документ Textile"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Textile belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ Textile"
           }
         },
         "zh-Hans" : {
@@ -5123,12 +5675,6 @@
     },
     "TOML document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TOML документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5157,6 +5703,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document TOML"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TOML दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TOML-dokumentum"
           }
         },
         "it" : {
@@ -5198,13 +5756,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TOML"
+            "value" : "Документ TOML"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "TOML belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ TOML"
           }
         },
         "zh-Hans" : {
@@ -5229,12 +5793,6 @@
     },
     "UUID" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UUID"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5260,6 +5818,18 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UUID"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UUID"
+          }
+        },
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "UUID"
@@ -5313,6 +5883,12 @@
             "value" : "UUID"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UUID"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5335,12 +5911,6 @@
     },
     "Verilog source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Източник на Verilog"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5369,6 +5939,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source Verilog"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verilog सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verilog-forráskód"
           }
         },
         "it" : {
@@ -5410,13 +5992,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verilog"
+            "value" : "Исходный код Verilog"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verilog kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код Verilog"
           }
         },
         "zh-Hans" : {
@@ -5441,12 +6029,6 @@
     },
     "VHDL source" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VHDL източник"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5475,6 +6057,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source VHDL"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VHDL सोर्स"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VHDL-forráskód"
           }
         },
         "it" : {
@@ -5516,13 +6110,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VHDL"
+            "value" : "Исходный код VHDL"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VHDL kaynağı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вихідний код VHDL"
           }
         },
         "zh-Hans" : {
@@ -5547,12 +6147,6 @@
     },
     "XML document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "XML документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5581,6 +6175,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document XML"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XML दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XML-dokumentum"
           }
         },
         "it" : {
@@ -5622,13 +6228,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "XML"
+            "value" : "Документ XML"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "XML belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ XML"
           }
         },
         "zh-Hans" : {
@@ -5653,12 +6265,6 @@
     },
     "YAML document" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "YAML документ"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5687,6 +6293,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Document YAML"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YAML दस्तावेज़"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YAML-dokumentum"
           }
         },
         "it" : {
@@ -5728,13 +6346,19 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YAML"
+            "value" : "Документ YAML"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "YAML belgesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документ YAML"
           }
         },
         "zh-Hans" : {

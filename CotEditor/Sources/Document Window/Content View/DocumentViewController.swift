@@ -56,7 +56,9 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     
     // MARK: Public Properties
     
-    let document: Document
+    let document: TextDocument
+    
+    private(set) weak var focusedTextView: EditorTextView?
     
     
     // MARK: Private Properties
@@ -65,18 +67,17 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     
     private let splitState = SplitState()
     
-    private weak var focusedChild: EditorViewController?
-    
     private var themeName: String?
-    private var theme: Theme?  { self.focusedTextView?.theme }
     
+    private var editableObserver: Task<Void, Never>?
     private var observers: Set<AnyCancellable> = []
-    private var defaultsObservers: Set<AnyCancellable> = []
+    private var focusObserver: NotificationCenter.ObservationToken?
+    private var textSelectionObservers: [ObjectIdentifier: NotificationCenter.ObservationToken] = [:]
     
     
     // MARK: Lifecycle
     
-    init(document: Document) {
+    init(document: TextDocument) {
         
         self.document = document
         
@@ -96,6 +97,7 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
@@ -104,7 +106,8 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     
     isolated deinit {
         NotificationCenter.default.removeObserver(self, name: NSTextStorage.didProcessEditingNotification, object: nil)
-        NotificationCenter.default.removeObserver(self, name: EditorTextView.DidLiveChangeSelectionMessage.name, object: nil)
+        
+        self.editableObserver?.cancel()
     }
     
     
@@ -140,23 +143,43 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
                                                name: NSTextStorage.didProcessEditingNotification,
                                                object: self.document.textStorage)
         
+        // observe editable change
+        self.editableObserver = Task { [weak self, document] in
+            for await isEditable in Observations({ document.isEditable }) {
+                self?.textViews.forEach { $0.isEditable = isEditable }
+            }
+        }
+        
+        // observe focus change
+        self.focusObserver = NotificationCenter.default.addObserver(for: EditorTextView.DidBecomeFirstResponderMessage.self) { [weak self] message in
+            guard let textView = self?.textViews.first(where: { ObjectIdentifier($0) == message.subjectIdentifier }) else { return }
+            self?.focusedTextView = textView
+            self?.document.updateSelectedRanges(textView.selectedRanges.map(\.rangeValue))
+        }
+        
         // observe
         self.observers = [
+            // observe user defaults
+            UserDefaults.standard.publisher(for: .showInvisibles, initial: true)
+                .sink { [weak self] in self?.showsInvisibles = $0 },
+            UserDefaults.standard.publisher(for: .showLineNumbers, initial: true)
+                .sink { [weak self] in self?.showsLineNumber = $0 },
+            UserDefaults.standard.publisher(for: .wrapLines, initial: true)
+                .sink { [weak self] in self?.wrapsLines = $0 },
+            UserDefaults.standard.publisher(for: .showPageGuide, initial: true)
+                .sink { [weak self] in self?.showsPageGuide = $0 },
+            UserDefaults.standard.publisher(for: .showIndentGuides, initial: true)
+                .sink { [weak self] in self?.showsIndentGuides = $0 },
+            
             // observe theme change
             UserDefaults.standard.publisher(for: .theme, initial: false)
                 .sink { [weak self] in self?.setTheme(name: $0) },
-            NotificationCenter.default.publisher(for: .didUpdateSettingNotification, object: ThemeManager.shared)
+            NotificationCenter.default.publisher(for: DidManagerUpdateSettingMessage<ThemeManager>.name, object: ThemeManager.shared)
                 .map { $0.userInfo!["change"] as! SettingChange }
                 .filter { [weak self] in $0.old == self?.themeName }
                 .compactMap(\.new)
                 .throttle(for: 0.1, scheduler: DispatchQueue.main, latest: true)
                 .sink { [weak self] in self?.setTheme(name: $0) },
-            
-            // observe editable change
-            self.document.$isEditable
-                .sink { [weak self] isEditable in
-                    self?.textViews.forEach { $0.isEditable = isEditable }
-                },
             
             // observe appearance change for theme toggle
             self.view.publisher(for: \.effectiveAppearance)
@@ -172,41 +195,7 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
                     
                     self.setTheme(name: themeName)
                 },
-            
-            // observe focus change
-            NotificationCenter.default.publisher(for: EditorTextView.DidBecomeFirstResponderMessage.name)
-                .map { $0.object as! EditorTextView }
-                .compactMap { [weak self] textView in self?.editorViewControllers.first { $0.textView == textView } }
-                .sink { [weak self] in self?.focusedChild = $0 },
         ]
-    }
-    
-    
-    override func viewWillAppear() {
-        
-        super.viewWillAppear()
-        
-        // observe user defaults
-        self.defaultsObservers = [
-            UserDefaults.standard.publisher(for: .showInvisibles, initial: true)
-                .sink { [weak self] in self?.showsInvisibles = $0 },
-            UserDefaults.standard.publisher(for: .showLineNumbers, initial: true)
-                .sink { [weak self] in self?.showsLineNumber = $0 },
-            UserDefaults.standard.publisher(for: .wrapLines, initial: true)
-                .sink { [weak self] in self?.wrapsLines = $0 },
-            UserDefaults.standard.publisher(for: .showPageGuide, initial: true)
-                .sink { [weak self] in self?.showsPageGuide = $0 },
-            UserDefaults.standard.publisher(for: .showIndentGuides, initial: true)
-                .sink { [weak self] in self?.showsIndentGuides = $0 },
-        ]
-    }
-    
-    
-    override func viewDidDisappear() {
-        
-        super.viewDidDisappear()
-        
-        self.defaultsObservers.removeAll()
     }
     
     
@@ -285,19 +274,19 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
         switch item.action {
             case #selector(toggleLineNumber):
                 (item as? NSMenuItem)?.title = self.showsLineNumber
-                    ? String(localized: "Hide Line Numbers", table: "MainMenu")
-                    : String(localized: "Show Line Numbers", table: "MainMenu")
+                    ? String(localized: "Hide Line Numbers", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Line Numbers", table: "MainMenu", comment: "verb; menu item")
                 
             case #selector(togglePageGuide):
                 (item as? NSMenuItem)?.title = self.showsPageGuide
-                    ? String(localized: "Hide Page Guide", table: "MainMenu")
-                    : String(localized: "Show Page Guide", table: "MainMenu")
+                    ? String(localized: "Hide Page Guide", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Page Guide", table: "MainMenu", comment: "verb; menu item")
                 (item as? StatableToolbarItem)?.state = self.showsPageGuide ? .on : .off
                 
             case #selector(toggleIndentGuides):
                 (item as? NSMenuItem)?.title = self.showsIndentGuides
-                    ? String(localized: "Hide Indent Guides", table: "MainMenu")
-                    : String(localized: "Show Indent Guides", table: "MainMenu")
+                    ? String(localized: "Hide Indent Guides", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Indent Guides", table: "MainMenu", comment: "verb; menu item")
                 (item as? NSToolbarItem)?.toolTip = self.showsIndentGuides
                     ? String(localized: "Toolbar.indentGuides.tooltip.on",
                              defaultValue: "Hide indent guide lines", table: "Document")
@@ -307,8 +296,8 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
                 
             case #selector(toggleLineWrap):
                 (item as? NSMenuItem)?.title = self.wrapsLines
-                    ? String(localized: "Unwrap Lines", table: "MainMenu")
-                    : String(localized: "Wrap Lines", table: "MainMenu")
+                    ? String(localized: "Unwrap Lines", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Wrap Lines", table: "MainMenu", comment: "verb; menu item")
                 (item as? NSToolbarItem)?.toolTip = self.wrapsLines
                     ? String(localized: "Toolbar.wrapLines.tooltip.on",
                              defaultValue: "Unwrap lines", table: "Document")
@@ -318,13 +307,12 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
                 
             case #selector(toggleInvisibleChars):
                 (item as? NSMenuItem)?.title = self.showsInvisibles
-                    ? String(localized: "Hide Invisibles", table: "MainMenu")
-                    : String(localized: "Show Invisibles", table: "MainMenu")
-                (item as? NSMenuItem)?.image = self.showsInvisibles
-                    ? NSImage(resource: .paragraphsignSlash)
-                    : NSImage(systemSymbolName: "paragraphsign", accessibilityDescription: nil)
-                if #unavailable(macOS 26) {
-                    (item as? NSMenuItem)?.image = nil
+                    ? String(localized: "Hide Invisibles", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Show Invisibles", table: "MainMenu", comment: "verb; menu item")
+                if #unavailable(macOS 27) {
+                    (item as? NSMenuItem)?.image = self.showsInvisibles
+                        ? NSImage(resource: .paragraphsignSlash)
+                        : NSImage(systemSymbolName: "paragraphsign", accessibilityDescription: nil)
                 }
                 (item as? StatableToolbarItem)?.state = self.showsInvisibles ? .on : .off
                 
@@ -399,22 +387,16 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
                 
             case #selector(toggleSplitOrientation):
                 (item as? NSMenuItem)?.title = self.splitView.isVertical
-                    ? String(localized: "Stack Editors Horizontally", table: "MainMenu")
-                    : String(localized: "Stack Editors Vertically", table: "MainMenu")
+                    ? String(localized: "Stack Editors Horizontally", table: "MainMenu", comment: "verb; menu item")
+                    : String(localized: "Stack Editors Vertically", table: "MainMenu", comment: "verb; menu item")
                 (item as? NSMenuItem)?.image = self.splitView.isVertical
                     ? NSImage(systemSymbolName: "rectangle.split.1x2", accessibilityDescription: nil)
                     : NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: nil)
-                if #unavailable(macOS 26) {
-                    (item as? NSMenuItem)?.image = nil
-                }
                 
             case #selector(openSplitTextView):
                 (item as? NSMenuItem)?.image = self.splitView.isVertical
                     ? NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: nil)
                     : NSImage(systemSymbolName: "rectangle.split.1x2", accessibilityDescription: nil)
-                if #unavailable(macOS 26) {
-                    (item as? NSMenuItem)?.image = nil
-                }
                 
             case #selector(closeSplitTextView):
                 return self.splitViewItems.count > 1
@@ -441,18 +423,21 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
             // tell the parser that text was changed
             self.document.syntaxController.invalidate(in: range, changeInLength: length)
             
-            guard self.focusedTextView?.hasMarkedText() != true else { return }
-            
-            self.document.counter.invalidateContent()
-            self.document.syntaxController.parseIfNeeded()
+            if self.focusedTextView?.hasMarkedText() == true {
+                // -> The input method can end the composition without a further edit, such as by deleting the marked text.
+                Task { [weak self] in
+                    guard let self, self.focusedTextView?.hasMarkedText() != true else { return }
+                    
+                    self.document.counter.invalidateContent()
+                    self.document.counter.invalidateSelection()
+                    self.document.syntaxController.parseIfNeeded()
+                }
+            } else {
+                self.document.counter.invalidateContent()
+                self.document.counter.invalidateSelection()
+                self.document.syntaxController.parseIfNeeded()
+            }
         }
-    }
-    
-    
-    /// Invoked when the selection did change.
-    @objc private func textViewDidLiveChangeSelection(_ notification: Notification) {
-        
-        self.document.counter.invalidateSelection()
     }
     
     
@@ -461,13 +446,7 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     /// The array of all child text views.
     var textViews: [EditorTextView] {
         
-        self.editorViewControllers.compactMap(\.textView)
-    }
-    
-    /// The text view currently focused on.
-    var focusedTextView: EditorTextView? {
-        
-        self.focusedChild?.textView ?? self.textViews.first
+        self.children.compactMap { $0 as? EditorViewController }.map(\.textView)
     }
     
     
@@ -482,8 +461,8 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     @objc dynamic var showsLineNumber = false {
         
         didSet {
-            for viewController in self.editorViewControllers {
-                viewController.showsLineNumber = showsLineNumber
+            for textView in self.textViews {
+                textView.enclosingScrollView?.rulersVisible = showsLineNumber
             }
         }
     }
@@ -690,13 +669,12 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     /// Changes the tab width to desired number through a sheet.
     @IBAction func customizeTabWidth(_ sender: Any?) {
         
-        let view = CustomTabWidthView(tabWidth: self.tabWidth) { [weak self] tabWidth in
-            self?.tabWidth = tabWidth
+        self.view.window?.beginSheet {
+            CustomTabWidthView(tabWidth: self.tabWidth) { [weak self] tabWidth in
+                self?.tabWidth = tabWidth
+            }
+            .scenePadding()
         }
-        let viewController = NSHostingController(rootView: view)
-        viewController.rootView.dismiss = { [weak viewController] in viewController?.dismiss(nil) }
-        
-        self.presentAsSheet(viewController)
     }
     
     
@@ -790,21 +768,20 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
         
         guard self.splitViewItems.count < Self.maximumNumberOfSplitEditors else { return NSSound.beep() }
         
-        guard let currentEditorViewController = self.baseEditorViewController(for: sender) else { return assertionFailure() }
+        guard let currentTextView = self.textView(for: sender) else { return assertionFailure() }
         
-        let newEditorViewController = self.addEditorView(below: currentEditorViewController)
+        let newTextView = self.addEditorView(below: currentTextView)
         
         // adjust visible areas
-        if let selectedRange = currentEditorViewController.textView?.selectedRange {
-            newEditorViewController.textView?.selectedRange = selectedRange
-            currentEditorViewController.textView?.scrollRangeToVisible(selectedRange)
-            newEditorViewController.textView?.scrollRangeToVisible(selectedRange)
-        }
+        let selectedRange = currentTextView.selectedRange
+        newTextView.selectedRange = selectedRange
+        currentTextView.scrollRangeToVisible(selectedRange)
+        newTextView.scrollRangeToVisible(selectedRange)
         
         self.splitState.canClose = true
         
         // move focus to the new editor
-        self.view.window?.makeFirstResponderDiscardingMarkedText(newEditorViewController.textView)
+        self.view.window?.makeFirstResponderDiscardingMarkedText(newTextView)
     }
     
     
@@ -813,28 +790,30 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
         
         guard
             self.splitViewItems.count > 1,
-            let currentEditorViewController = self.baseEditorViewController(for: sender)
+            let currentTextView = self.textView(for: sender)
         else { return }
         
-        if let textView = currentEditorViewController.textView {
-            NotificationCenter.default.removeObserver(self, name: EditorTextView.DidLiveChangeSelectionMessage.name, object: textView)
-            textView.undoManager?.removeAllActions(withTarget: textView)
-        }
+        self.textSelectionObservers[ObjectIdentifier(currentTextView)] = nil
         
         // end current editing
         NSTextInputContext.current?.discardMarkedText()
         
         // move focus to the next text view if the view to close has a focus
-        if self.focusedChild == currentEditorViewController {
-            let children = self.editorViewControllers
-            let deleteIndex = children.firstIndex(of: currentEditorViewController) ?? 0
-            let newFocusEditorViewController = children[safe: deleteIndex - 1] ?? children.last!
+        if self.focusedTextView == currentTextView {
+            let textViews = self.textViews
+            let deleteIndex = textViews.firstIndex(of: currentTextView) ?? 0
+            let newFocusedTextView = textViews[safe: deleteIndex - 1] ?? textViews.last!
             
-            self.view.window?.makeFirstResponder(newFocusEditorViewController.textView)
+            self.view.window?.makeFirstResponder(newFocusedTextView)
+            self.focusedTextView = newFocusedTextView
         }
         
         // close
-        currentEditorViewController.removeFromParent()
+        if let editorViewController = self.children
+            .compactMap({ $0 as? EditorViewController })
+            .first(where: { $0.textView == currentTextView }) {
+            editorViewController.removeFromParent()
+        }
         
         self.splitState.canClose = self.splitViewItems.count > 1
     }
@@ -842,18 +821,11 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     
     // MARK: Private Methods
     
-    /// The array of all child editor view controllers.
-    private var editorViewControllers: [EditorViewController] {
-        
-        self.children.compactMap { $0 as? EditorViewController }
-    }
-    
-    
     /// Creates a new split editor.
     ///
-    /// - Parameter otherViewController: The view controller of the reference editor located above the editor to add.
-    /// - Returns: The editor view controller created.
-    @discardableResult private func addEditorView(below otherViewController: EditorViewController? = nil) -> sending EditorViewController {
+    /// - Parameter baseTextView: The reference text view located above the editor to add.
+    /// - Returns: The text view created.
+    @discardableResult private func addEditorView(below baseTextView: EditorTextView? = nil) -> EditorTextView {
         
         let viewController = EditorViewController(document: self.document, splitState: self.splitState)
         
@@ -861,26 +833,27 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
         splitViewItem.minimumThickness = 100
         
         // add to the split view
-        let index = otherViewController.flatMap(self.children.firstIndex(of:))?.advanced(by: 1) ?? 0
+        let index = baseTextView.flatMap(self.textViews.firstIndex(of:))?.advanced(by: 1) ?? 0
         self.insertSplitViewItem(splitViewItem, at: index)
         
+        let textView = viewController.textView
+        
         // observe cursor
-        NotificationCenter.default.addObserver(self, selector: #selector(textViewDidLiveChangeSelection),
-                                               name: EditorTextView.DidLiveChangeSelectionMessage.name,
-                                               object: viewController.textView)
+        self.textSelectionObservers[ObjectIdentifier(textView)] = NotificationCenter.default.addObserver(of: textView, for: .didLiveChangeSelection) { [weak self] _ in
+            self?.document.counter.invalidateSelection()
+        }
         
         // setup textView
-        let textView = viewController.textView!
         textView.isEditable = self.document.isEditable
         textView.wrapsLines = self.wrapsLines
         textView.showsInvisibles = self.showsInvisibles
         textView.setLayoutOrientation(self.verticalLayoutOrientation ? .vertical : .horizontal)
         textView.showsPageGuide = self.showsPageGuide
         textView.showsIndentGuides = self.showsIndentGuides
-        viewController.showsLineNumber = self.showsLineNumber  // need to be set after setting text orientation
+        textView.enclosingScrollView!.rulersVisible = self.showsLineNumber  // set after setting text orientation
         
         // copy base textView states
-        if let baseTextView = otherViewController?.textView {
+        if let baseTextView {
             textView.font = baseTextView.font
             textView.usesAntialias = baseTextView.usesAntialias
             textView.ligature = baseTextView.ligature
@@ -890,7 +863,7 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
             
             // copy parsed syntax highlight
             if let highlights = baseTextView.layoutManager?.syntaxHighlights(), !highlights.isEmpty {
-                textView.layoutManager?.apply(highlights: highlights, theme: self.theme, in: textView.string.range)
+                textView.layoutManager?.apply(highlights: highlights, theme: textView.theme, in: textView.string.range)
             }
         }
         
@@ -898,23 +871,19 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
             textView.baseWritingDirection = self.writingDirection
         }
         
-        return viewController
+        self.focusedTextView = textView
+        
+        return textView
     }
     
     
-    /// Finds the base `EditorViewController` for split editor management actions.
+    /// Finds the `EditorTextView` for split editor management actions.
     ///
     /// - Parameter sender: The action sender.
-    /// - Returns: An editor view controller, or `nil` if not found.
-    private func baseEditorViewController(for sender: Any?) -> EditorViewController? {
+    /// - Returns: An editor text view, or `nil` if not found.
+    private func textView(for sender: Any?) -> EditorTextView? {
         
-        if let view = sender as? NSView,
-           let controller = self.editorViewControllers.first(where: { view.isDescendant(of: $0.view) })
-        {
-            controller
-        } else {
-            self.focusedChild
-        }
+        (sender as? EditorTextView) ?? self.focusedTextView
     }
     
     
@@ -923,16 +892,16 @@ final class DocumentViewController: NSSplitViewController, ThemeChanging, NSTool
     /// - Parameter reverse: If `true`, move to the previous editor.
     private func focusNextSplitEditor(reverse: Bool = false) {
         
-        let children = self.editorViewControllers
+        let textViews = self.textViews
         
-        guard let focusedChild = self.focusedChild,
-              let focusIndex = children.firstIndex(of: focusedChild),
-              let nextChild = reverse
-                ? children[safe: focusIndex - 1] ?? children.last
-                : children[safe: focusIndex + 1] ?? children.first
+        guard let focusedTextView = self.focusedTextView,
+              let focusIndex = textViews.firstIndex(of: focusedTextView),
+              let nextTextView = reverse
+                ? textViews[safe: focusIndex - 1] ?? textViews.last
+                : textViews[safe: focusIndex + 1] ?? textViews.first
         else { return assertionFailure() }
         
-        self.view.window?.makeFirstResponderDiscardingMarkedText(nextChild.textView)
+        self.view.window?.makeFirstResponderDiscardingMarkedText(nextTextView)
     }
     
     

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.Cocoa.Storyboard.XIB" version="3.0" toolsVersion="24506" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
+<document type="com.apple.InterfaceBuilder3.Cocoa.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
     <dependencies>
-        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="24506"/>
+        <deployment identifier="macosx"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="25408"/>
     </dependencies>
     <scenes>
         <!--Application-->
@@ -20,9 +21,15 @@
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="202"/>
-                                        <menuItem title="Settings…" secondaryImage="gear" catalog="system" keyEquivalent="," id="129">
+                                        <menuItem title="Settings…" image="gear" catalog="system" keyEquivalent="," id="129">
                                             <connections>
                                                 <action selector="showSettingsWindow:" target="Ady-hI-5gd" id="B5S-pE-Q9J"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Donate to CotEditor…" secondaryImage="mug" catalog="system" id="qPX-5r-cB2">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="showDonationWindow:" target="Ady-hI-5gd" id="y4U-qi-7Pb"/>
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="143"/>
@@ -133,19 +140,6 @@
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
                                                 <action selector="shareDocument:" target="Ady-hI-5gd" id="UEX-s7-POt"/>
-                                            </connections>
-                                        </menuItem>
-                                        <menuItem isSeparatorItem="YES" id="eze-n7-ZIP"/>
-                                        <menuItem title="Export Settings…" secondaryImage="square.and.arrow.up" catalog="system" id="j05-hW-y8z">
-                                            <modifierMask key="keyEquivalentModifierMask"/>
-                                            <connections>
-                                                <action selector="exportSettings:" target="Voe-Tx-rLC" id="Hky-Go-aJ8"/>
-                                            </connections>
-                                        </menuItem>
-                                        <menuItem title="Import Settings…" secondaryImage="square.and.arrow.down" catalog="system" id="dP6-KD-0D7">
-                                            <modifierMask key="keyEquivalentModifierMask"/>
-                                            <connections>
-                                                <action selector="importSettings:" target="Voe-Tx-rLC" id="2co-uF-mjh"/>
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="74"/>
@@ -265,6 +259,9 @@ CA
 Gw
 </string>
                                             <modifierMask key="keyEquivalentModifierMask" option="YES"/>
+                                            <attributedString key="userComments">
+                                                <fragment content="verb, complete the current word"/>
+                                            </attributedString>
                                             <connections>
                                                 <action selector="complete:" target="Ady-hI-5gd" id="xdV-uV-Chm"/>
                                             </connections>
@@ -536,7 +533,13 @@ Gw
                                                         </connections>
                                                     </menuItem>
                                                 </items>
+                                                <attributedString key="userComments">
+                                                    <fragment content="Tab refers to indentation"/>
+                                                </attributedString>
                                             </menu>
+                                            <attributedString key="userComments">
+                                                <fragment content="Tab refers to indentation"/>
+                                            </attributedString>
                                         </menuItem>
                                         <menuItem title="Show Invisibles" secondaryImage="paragraphsign" catalog="system" id="788">
                                             <modifierMask key="keyEquivalentModifierMask"/>
@@ -648,6 +651,12 @@ Gw
                                                             <action selector="showFileBrowser:" target="Ady-hI-5gd" id="Wsz-tN-aQt"/>
                                                         </connections>
                                                     </menuItem>
+                                                    <menuItem title="Folder Find" secondaryImage="magnifyingglass" catalog="system" keyEquivalent="2" id="UFU-ir-16q">
+                                                        <modifierMask key="keyEquivalentModifierMask" control="YES" command="YES"/>
+                                                        <connections>
+                                                            <action selector="showFolderFinder:" target="Ady-hI-5gd" id="Jip-1U-IHT"/>
+                                                        </connections>
+                                                    </menuItem>
                                                     <menuItem isSeparatorItem="YES" id="S3l-cD-Qfr"/>
                                                     <menuItem title="Show Sidebar" keyEquivalent="s" id="hEz-VA-6G5">
                                                         <modifierMask key="keyEquivalentModifierMask" control="YES" command="YES"/>
@@ -723,6 +732,9 @@ Gw
                                         </menuItem>
                                         <menuItem title="Split Editor" secondaryImage="rectangle.split.1x2" catalog="system" id="793">
                                             <modifierMask key="keyEquivalentModifierMask"/>
+                                            <attributedString key="userComments">
+                                                <fragment content="verb, split the editor pane"/>
+                                            </attributedString>
                                             <connections>
                                                 <action selector="openSplitTextView:" target="Ady-hI-5gd" id="PUY-re-c9S"/>
                                             </connections>
@@ -750,7 +762,6 @@ Gw
                                 </menu>
                             </menuItem>
                             <menuItem title="Text" id="579">
-                                <attributedString key="attributedTitle"/>
                                 <menu key="submenu" title="Text" id="578">
                                     <items>
                                         <menuItem title="Insert Snippet" secondaryImage="text.viewfinder" catalog="system" id="15m-xz-4oB">
@@ -778,12 +789,18 @@ Gw
                                                     <menuItem isSeparatorItem="YES" id="WqH-at-5aR"/>
                                                     <menuItem title="Inline Comment" secondaryImage="text.commentout" id="F6P-7N-LSf">
                                                         <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <attributedString key="userComments">
+                                                            <fragment content="verb, comment out the selection using inline comments"/>
+                                                        </attributedString>
                                                         <connections>
                                                             <action selector="inlineCommentOut:" target="Ady-hI-5gd" id="cKe-O3-dvP"/>
                                                         </connections>
                                                     </menuItem>
                                                     <menuItem title="Block Comment" id="U5v-4k-2tq">
                                                         <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <attributedString key="userComments">
+                                                            <fragment content="verb, comment out the selection using block comments"/>
+                                                        </attributedString>
                                                         <connections>
                                                             <action selector="blockCommentOut:" target="Ady-hI-5gd" id="2fg-lQ-D0T"/>
                                                         </connections>
@@ -989,14 +1006,12 @@ CA
                                                         </connections>
                                                     </menuItem>
                                                     <menuItem title="Convert Alphanumeric Text to Full Width" id="586">
-                                                        <attributedString key="attributedTitle"/>
                                                         <modifierMask key="keyEquivalentModifierMask"/>
                                                         <connections>
                                                             <action selector="exchangeFullwidthRoman:" target="Ady-hI-5gd" id="0zm-yg-bCm"/>
                                                         </connections>
                                                     </menuItem>
                                                     <menuItem title="Convert Alphanumeric Text to Half Width" id="588">
-                                                        <attributedString key="attributedTitle"/>
                                                         <modifierMask key="keyEquivalentModifierMask"/>
                                                         <connections>
                                                             <action selector="exchangeHalfwidthRoman:" target="Ady-hI-5gd" id="U4C-sa-ALD"/>
@@ -1324,7 +1339,7 @@ CA
         <image name="filemenu.and.selection" catalog="system" width="18" height="14"/>
         <image name="finder" catalog="system" width="16" height="15"/>
         <image name="folder" catalog="system" width="18" height="14"/>
-        <image name="gear" catalog="system" width="17" height="16"/>
+        <image name="gear" catalog="system" width="17" height="17"/>
         <image name="highlighter" catalog="system" width="17" height="16"/>
         <image name="increase.indent" catalog="system" width="18" height="13"/>
         <image name="inset.filled.bottomhalf.tophalf.rectangle" catalog="system" width="18" height="14"/>
@@ -1335,6 +1350,7 @@ CA
         <image name="line.3.horizontal" catalog="system" width="16" height="9"/>
         <image name="list.bullet.indent" catalog="system" width="19" height="12"/>
         <image name="macwindow.badge.plus" catalog="system" width="21" height="16"/>
+        <image name="magnifyingglass" catalog="system" width="16" height="15"/>
         <image name="menuItem:124:secondaryImage" width="15" height="15">
             <mutableData key="keyedArchiveRepresentation">
 YnBsaXN0MDDUAQIDBAUGBwpYJHZlcnNpb25ZJGFyY2hpdmVyVCR0b3BYJG9iamVjdHMSAAGGoF8QD05T
@@ -1429,6 +1445,7 @@ LQEyATYBOAE6ATwBPgFAAUYBRwFMAVcBYAFoAWsBdAGBAYkBlgGjAbgBywHQAdIB1gHYAdoB3AHlAeoB
 AAAAFBk
 </mutableData>
         </image>
+        <image name="mug" catalog="system" width="16" height="16"/>
         <image name="number" catalog="system" width="15" height="15"/>
         <image name="numbers.rectangle" catalog="system" width="18" height="14"/>
         <image name="paintbrush" catalog="system" width="17" height="18"/>
@@ -1446,7 +1463,6 @@ AAAAFBk
         <image name="sidebar.leading" catalog="system" width="18" height="14"/>
         <image name="sidebar.trailing" catalog="system" width="18" height="14"/>
         <image name="sparkles" catalog="system" width="15" height="17"/>
-        <image name="square.and.arrow.down" catalog="system" width="15" height="17"/>
         <image name="square.and.arrow.up" catalog="system" width="15" height="18"/>
         <image name="square.and.pencil" catalog="system" width="17" height="16"/>
         <image name="tab.forward" width="12" height="10"/>

@@ -30,7 +30,6 @@ import FileEncoding
 import LineEnding
 import SyntaxFormat
 
-
 struct FormatSettingsView: View {
     
     @MainActor @Observable final class Presentation {
@@ -65,6 +64,7 @@ struct FormatSettingsView: View {
     @State private var syntaxNames: [String] = []
     @State private var handledEncodingListRequestID: UUID?
     
+    @State private var isEncodingListPresented = false
     
     private var fileEncoding: Binding<FileEncoding> {
         
@@ -78,8 +78,6 @@ struct FormatSettingsView: View {
                 self.saveUTF8BOM = $0.withUTF8BOM
             })
     }
-    
-    @State private var isEncodingListPresented = false
     
     
     var body: some View {
@@ -99,14 +97,6 @@ struct FormatSettingsView: View {
                     EmptyView()
                 }
                 .accessibilityLabeledPair(role: .content, id: "lineEnding", in: self.accessibility)
-                .modifier { content in
-                    if #available(macOS 26, *) {
-                        content
-                    } else {
-                        content
-                            .fixedSize()
-                    }
-                }
             }
             
             Divider()
@@ -118,7 +108,7 @@ struct FormatSettingsView: View {
                     .gridColumnAlignment(.trailing)
                 
                 Picker(selection: self.fileEncoding) {
-                    ForEach(Array(self.encodingManager.fileEncodings.enumerated()), id: \.offset) { _, encoding in
+                    ForEach(self.encodingManager.fileEncodings.enumerated(), id: \.offset) { _, encoding in
                         if let encoding {
                             Text(encoding.localizedName)
                                 .tag(encoding)
@@ -129,14 +119,7 @@ struct FormatSettingsView: View {
                 } label: {
                     EmptyView()
                 }
-                .modifier { content in
-                    if #available(macOS 26, *) {
-                        content
-                            .buttonSizing(.flexible)
-                    } else {
-                        content
-                    }
-                }
+                .buttonSizing(.flexible)
                 .frame(maxWidth: 260)
                 .accessibilityLabeledPair(role: .content, id: "fileEncoding", in: self.accessibility)
             }
@@ -146,18 +129,18 @@ struct FormatSettingsView: View {
                     .accessibilityLabeledPair(role: .label, id: "encodingPriority", in: self.accessibility)
                     .gridColumnAlignment(.trailing)
                 
-                VStack {
-                    VStack(alignment: .leading) {
-                        Button(String(localized: "Edit List…", table: "FormatSettings")) {
-                            self.isEncodingListPresented.toggle()
-                        }
-                        .sheet(isPresented: $isEncodingListPresented) {
-                            EncodingListView(defaultEncoding: self.encodingManager.defaultEncoding)
-                        }
-                        
-                        Toggle(String(localized: "Refer to encoding declaration in document", table: "FormatSettings"), isOn: $referToEncodingTag)
-                            .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading) {
+                    Button(.init("Edit List…", table: "FormatSettings", comment: "verb; button")) {
+                        self.isEncodingListPresented.toggle()
                     }
+                    .sheet(isPresented: $isEncodingListPresented) {
+                        EncodingListView(defaultEncoding: self.encodingManager.defaultEncoding)
+                            .scenePadding()
+                            .presentationSizing(.fitted)
+                    }
+                    
+                    Toggle(.init("Refer to encoding declaration in document", table: "FormatSettings", comment: "verb; checkbox"), isOn: $referToEncodingTag)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityLabeledPair(role: .content, id: "encodingPriority", in: self.accessibility)
             }
@@ -171,15 +154,15 @@ struct FormatSettingsView: View {
                     .gridColumnAlignment(.trailing)
                 
                 Picker(selection: $syntax) {
-                    Text(String(localized: "SyntaxName.none", defaultValue: "None"))
+                    Text(.init("SyntaxName.none", defaultValue: "None"))
                         .tag(SyntaxName.none)
                     
                     Divider()
                     
                     if !(self.syntaxNames + [SyntaxName.none]).contains(self.syntax) {
                         Text(self.syntax).tag(self.syntax)
-                            .help(String(localized: "This syntax does not exist",
-                                         table: "FormatSettings", comment: "tooltip"))
+                            .help(.init("This syntax does not exist",
+                                        table: "FormatSettings", comment: "tooltip"))
                             .foregroundStyle(.secondary)
                     }
                     
@@ -189,14 +172,7 @@ struct FormatSettingsView: View {
                 } label: {
                     EmptyView()
                 }
-                .modifier { content in
-                    if #available(macOS 26, *) {
-                        content
-                            .buttonSizing(.flexible)
-                    } else {
-                        content
-                    }
-                }
+                .buttonSizing(.flexible)
                 .frame(maxWidth: 260)
                 .accessibilityLabeledPair(role: .content, id: "syntax", in: self.accessibility)
             }
@@ -216,7 +192,7 @@ struct FormatSettingsView: View {
                 HelpLink(anchor: "settings_format")
             }
         }
-        .onReceive(self.syntaxManager.$settingNames) { self.syntaxNames = $0 }
+        .onChange(of: self.syntaxManager.settingNames, initial: true) { _, newValue in self.syntaxNames = newValue }
         .onChange(of: self.presentation.encodingListRequestID, initial: true) { _, requestID in
             guard
                 let requestID,
@@ -226,8 +202,7 @@ struct FormatSettingsView: View {
             self.handledEncodingListRequestID = requestID
             self.isEncodingListPresented = true
         }
-        .scenePadding()
-        .frame(width: 620)
+        .frame(width: SettingsPane.width)
     }
 }
 
@@ -253,8 +228,6 @@ private struct SyntaxListView: View {
     var settingNames: [String]
     var manager: SyntaxManager
     
-    private let rowHeight: Double = 14
-    
     @State private var settingStates: [SettingState] = []
     @State private var selection: SettingState?
     @State private var exportingItem: TransferableSyntax?
@@ -263,110 +236,122 @@ private struct SyntaxListView: View {
     
     @State private var isExporterPresented = false
     @State private var isImporterPresented = false
-    @State private var isDeleteConfirmationPresented = false
-    @State private var isImportConfirmationPresented = false
+    @State private var isListCustomizationViewPresented = false
     @State private var isFileMappingConflictPresented = false
     @State private var importingError: ImportDuplicationError?
-    @State private var error: (any Error)?
+    @State private var error: any Error?
+    
+    @State private var settingUpdateObserver: NotificationCenter.ObservationToken?
     
     
     var body: some View {
         
         List(self.settingStates, selection: $selection) { state in
-            HStack(spacing: 0) {
+            Label {
+                Text(state.name)
+            } icon: {
                 Circle()
-                    .frame(width: 4, height: 4)
-                    .foregroundStyle(.tertiary)
-                    .padding(6)
-                    .help(String(localized: "This syntax is customized.", table: "FormatSettings"))
+                    .frame(width: 4)
+                    .foregroundStyle(Color.secondary)
+                    .help(state.isCustomized ? String(localized: "This syntax is customized.", table: "FormatSettings") : "")
                     .opacity(state.isCustomized ? 1 : 0)
                     .accessibilityHidden(!state.isCustomized)
-                Text(state.name)
+            }
+            .labelReservedIconWidth(12)
+            .listRowSeparator(.hidden)
+            .modifier { container in
+                if state.isCustomized {
+                    container
+                        .draggable(containerItemID: state.name)
+                } else {
+                    container
+                }
             }
             .tag(state)
-            .frame(height: self.rowHeight)
-            .listRowSeparator(.hidden)
-            .draggable(TransferableSyntax(name: state.name, url: self.manager.urlForUserSetting(name: state.name))) {
-                Label {
-                    Text(state.name)
-                } icon: {
-                    Image(nsImage: NSWorkspace.shared.icon(for: .cotSyntax))
+        }
+        .safeAreaBar(edge: .bottom) {
+            if #available(macOS 27, *) {
+                self.bottomAccessoryView
+                    .padding(6)
+            } else {
+                VStack(spacing: 0) {
+                    Divider()
+                    self.bottomAccessoryView
+                        .padding(6)
                 }
             }
         }
-        .modifier { content in
-            if #available(macOS 26, *) {
-                content
-                    .safeAreaBar(edge: .bottom) {
-                        VStack(spacing: 0) {
-                            Divider()
-                            self.bottomAccessoryView
-                        }
-                    }
-                    .scrollEdgeEffectStyle(.hard, for: .bottom)
-            } else {
-                content
-                    .safeAreaInset(edge: .bottom) {
-                        VStack(spacing: 0) {
-                            Divider()
-                                .padding(.horizontal, 4)
-                            self.bottomAccessoryView
-                        }
-                        .background()
-                    }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .listStyle(.plain)
+        .clipShape(.rect(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator))
+        .dragContainer { draggedItemIDs in
+            draggedItemIDs.compactMap { name in
+                self.manager.urlForUserSetting(name: name)
+                    .map { TransferableSyntax(name: name, url: $0) }
             }
+        }
+        .dragConfiguration(DragConfiguration(allowMove: false, allowDelete: true))
+        .onDragSessionUpdated { session in
+            switch session.phase {
+                case .ended(.delete):
+                    let names = session.draggedItemIDs(for: String.self)
+                        .filter { self.manager.state(of: $0)?.isBundled != true }
+                    
+                    guard let name = names.first else { return }
+                    
+                    do {
+                        try self.manager.removeSetting(name: name)
+                    } catch {
+                        self.error = error
+                        return
+                    }
+                    if self.selection?.name == name {
+                        self.selection = nil
+                    }
+                    
+                default:
+                    break
+            }
+        }
+        .dropDestination(for: URL.self) { urls, session in
+            guard session.localSession == nil else { return }
+            
+            self.importSettings(at: urls)
         }
         .contextMenu(forSelectionType: SettingState.self) { selections in
             self.menu(for: selections.first, isContext: true)
         } primaryAction: { selections in
             self.editingMode = selections.first.map { .edit($0) }
         }
-        .accessibilityRotor(String(localized: "Customized Syntaxes", table: "FormatSettings"),
+        .accessibilityRotor(.init("Customized Syntaxes", table: "FormatSettings", comment: "heading"),
                             entries: self.settingStates.filter(\.isCustomized), entryID: \.id, entryLabel: \.name)
-        .environment(\.defaultMinListRowHeight, self.rowHeight)
-        .listStyle(.plain)
-        .border(.separator)
         .onChange(of: self.settingNames, initial: true) { _, settingNames in
             self.settingStates = settingNames.compactMap(self.manager.state(of:))
         }
-        .onReceive(NotificationCenter.default.publisher(for: .didUpdateSettingNotification, object: self.manager)) { _ in
+        .onAppear {
             // update for the "customized" dots
-            self.settingStates = self.manager.settingNames.compactMap(self.manager.state(of:))
+            self.settingUpdateObserver = NotificationCenter.default.addObserver(of: self.manager, for: DidManagerUpdateSettingMessage.self) { _ in
+                self.settingStates = self.manager.settingNames.compactMap(self.manager.state(of:))
+            }
+        }
+        .onDisappear {
+            self.settingUpdateObserver = nil
         }
         .fileImporter(isPresented: $isImporterPresented, allowedContentTypes: [.cotSyntax, .yaml], allowsMultipleSelection: true) { result in
             switch result {
                 case .success(let urls):
-                    for url in urls {
-                        let accessing = url.startAccessingSecurityScopedResource()
-                        defer {
-                            if accessing { url.stopAccessingSecurityScopedResource() }
-                        }
-                        
-                        let name = url.deletingPathExtension().lastPathComponent
-                        do {
-                            let type = try url.resourceValues(forKeys: [.contentTypeKey]).contentType
-                            try self.manager.importSetting(.url(url), name: name, type: type, overwrite: false)
-                        } catch let error as ImportDuplicationError {
-                            self.importingError = error
-                            self.isImportConfirmationPresented = true
-                            return
-                        } catch {
-                            self.error = error
-                            return
-                        }
-                        self.selection = self.manager.state(of: name)
-                    }
+                    self.importSettings(at: urls)
                 case .failure(let error):
                     self.error = error
             }
         }
-        .fileDialogConfirmationLabel(String(localized: "Action.import.label", defaultValue: "Import"))
-        .confirmationDialog(String(localized: "ImportDuplicationError.description",
-                                   defaultValue: "“\(self.importingError?.name ?? String(localized: .unknown))” already exists. Do you want to replace it?",
-                                   comment: "%@ is a name of a setting. Refer to the same expression by Apple."),
-                            isPresented: $isImportConfirmationPresented, presenting: self.importingError) { item in
-            Button(String(localized: "Action.replace.label", defaultValue: "Replace")) {
-                self.importingError = nil
+        .fileDialogConfirmationLabel(.init("Action.import.label", defaultValue: "Import"))
+        .confirmationDialog(.init("ImportDuplicationError.description",
+                                  defaultValue: "“\(self.importingError?.name ?? String(localized: .unknown))” already exists. Do you want to replace it?",
+                                  comment: "%@ is a name of a setting. Refer to the same expression by Apple."),
+                            item: $importingError) { item in
+            Button(.init("Action.replace.label", defaultValue: "Replace")) {
                 do {
                     try item.item.withSecurityScopedAccess {
                         try self.manager.importSetting(item.item, name: item.name, type: item.type, overwrite: true)
@@ -375,42 +360,31 @@ private struct SyntaxListView: View {
                     self.error = error
                 }
             }
-            Button(.cancel, role: .cancel) {
-                self.importingError = nil
-            }
         } message: { error in
             Text(error.recoverySuggestion)
         }
         // place fileExporter after `fileDialogConfirmationLabel(_:)` for the import action to use the default label for the export.
-        .fileExporter(isPresented: $isExporterPresented, document: self.exportingItem, contentTypes: [.cotSyntax], defaultFilename: self.exportingItem?.name) { result in
-            self.exportingItem = nil
+        .fileExporter(isPresented: $isExporterPresented, item: self.exportingItem, contentTypes: [.cotSyntax], defaultFilename: self.exportingItem?.name) { result in
             switch result {
                 case .success:
                     break
                 case .failure(let error):
                     self.error = error
             }
-        } onCancellation: {
-            self.exportingItem = nil
         }
-        .confirmationDialog(String(localized: "DeletionConfirmation.title",
-                                   defaultValue: "Are you sure you want to delete “\(self.deletingItem ?? String(localized: .unknown))”?"),
-                            isPresented: $isDeleteConfirmationPresented, presenting: self.deletingItem)
+        .confirmationDialog(.init("DeletionConfirmation.title",
+                                  defaultValue: "Are you sure you want to delete “\(self.deletingItem ?? String(localized: .unknown))”?"),
+                            item: $deletingItem)
         { name in
-            Button(String(localized: "Action.delete.label", defaultValue: "Delete"), role: .destructive) {
-                self.deletingItem = nil
+            Button(.init("Action.delete.label", defaultValue: "Delete"), role: .destructive) {
                 do {
                     try self.manager.removeSetting(name: name)
                 } catch {
                     self.error = error
                 }
             }
-            Button(.cancel, role: .cancel) {
-                self.deletingItem = nil
-            }
         } message: { _ in
-            Text(String(localized: "DeletionConfirmation.message",
-                        defaultValue: "This action cannot be undone."))
+            Text(.init("DeletionConfirmation.message", defaultValue: "This action cannot be undone."))
         }
         .sheet(item: $editingMode) { mode in
             let state: SettingState? = if case .edit(let state) = mode { state } else { nil }
@@ -422,49 +396,54 @@ private struct SyntaxListView: View {
             } validationAction: { name in
                 try self.manager.validate(settingName: name, originalName: state?.name)
             }
+            .presentationSizing(.fitted)
+        }
+        .sheet(isPresented: $isListCustomizationViewPresented) {
+            SyntaxListCustomizationView(items: self.settingNames)
+                .scenePadding()
+                .presentationSizing(.fitted)
+            
         }
         .sheet(isPresented: $isFileMappingConflictPresented) {
             SyntaxMappingConflictView(table: self.manager.mappingConflicts)
+                .scenePadding()
+                .presentationSizing(.fitted)
         }
         .alert(error: $error)
     }
     
     
     /// The action buttons to place at the bottom of the list.
-    @ViewBuilder private var bottomAccessoryView: some View {
+    @ContentBuilder private var bottomAccessoryView: some View {
         
         HStack {
             Button {
                 self.editingMode = .new
             } label: {
-                Label(String(localized: "Action.add.label", defaultValue: "Add"), systemImage: "plus")
-                    .padding(2)
+                Label(.init("Action.add.label", defaultValue: "Add"), systemImage: "plus")
+                    .frame(width: 16, height: 16)
             }
-            .help(String(localized: "Action.add.tooltip", defaultValue: "Add new item"))
+            .help(.init("Action.add.tooltip", defaultValue: "Add new item"))
             .labelStyle(.iconOnly)
-            .frame(width: 16)
             
             Button {
                 self.deletingItem = self.selection?.name
-                self.isDeleteConfirmationPresented = true
             } label: {
-                Label(String(localized: "Action.delete.label", defaultValue: "Delete"), systemImage: "minus")
-                    .padding(2)
+                Label(.init("Action.delete.label", defaultValue: "Delete"), systemImage: "minus")
+                    .frame(width: 16, height: 16)
             }
-            .help(String(localized: "Action.delete.tooltip", defaultValue: "Delete selected items"))
+            .help(.init("Action.delete.tooltip", defaultValue: "Delete selected items"))
             .labelStyle(.iconOnly)
-            .frame(width: 16)
             .disabled(self.selection?.isBundled != false)
             
             Button {
                 self.editingMode = .edit(self.selection!)
             } label: {
-                Label(String(localized: "Action.edit.label", defaultValue: "Edit"), systemImage: "pencil")
-                    .padding(2)
+                Label(.init("Action.edit.label", defaultValue: "Edit"), systemImage: "pencil")
+                    .frame(width: 16, height: 16)
             }
-            .help(String(localized: "Edit selected item", table: "FormatSettings"))
+            .help(.init("Action.edit.tooltip", defaultValue: "Edit selected item"))
             .labelStyle(.iconOnly)
-            .frame(width: 16)
             .disabled(self.selection == nil)
             
             Spacer()
@@ -472,13 +451,12 @@ private struct SyntaxListView: View {
             Menu {
                 self.menu(for: self.selection)
             } label: {
-                Label(String(localized: "Button.actions.label", defaultValue: "Actions"), systemImage: "ellipsis")
+                Label(.init("Button.actions.label", defaultValue: "Actions"), systemImage: "ellipsis")
                     .symbolVariant(.circle)
                     .labelStyle(.iconOnly)
             }
         }
         .buttonStyle(.borderless)
-        .padding(6)
     }
     
     
@@ -488,18 +466,18 @@ private struct SyntaxListView: View {
     ///   - selection: The action target.
     ///   - isContext: Whether the items are for the context menu.
     /// - Returns: Menu items.
-    @ViewBuilder private func menu(for selection: SettingState?, isContext: Bool = false) -> some View {
+    @ContentBuilder private func menu(for selection: SettingState?, isContext: Bool = false) -> some View {
         
         if let selection {
             if isContext {
-                Button(String(localized: "Edit…", table: "FormatSettings"), systemImage: "square.and.pencil") {
+                Button(.init("Action.edit.ellipsis.label", defaultValue: "Edit…"), systemImage: "square.and.pencil") {
                     self.editingMode = .edit(selection)
                 }
             }
             
             Button(isContext
-                   ? String(localized: "Action.duplicate.label", defaultValue: "Duplicate")
-                   : String(localized: "Action.duplicate.named.label", defaultValue: "Duplicate “\(selection.name)”"),
+                   ? .init("Action.duplicate.label", defaultValue: "Duplicate")
+                   : .init("Action.duplicate.named.label", defaultValue: "Duplicate “\(selection.name)”"),
                    systemImage: "plus.square.on.square")
             {
                 do {
@@ -510,8 +488,8 @@ private struct SyntaxListView: View {
             }
             
             Button(isContext
-                   ? String(localized: "Action.restore.label", defaultValue: "Restore")
-                   : String(localized: "Action.restore.named.label", defaultValue: "Restore “\(selection.name)”"),
+                   ? .init("Action.restore.label", defaultValue: "Restore")
+                   : .init("Action.restore.named.label", defaultValue: "Restore “\(selection.name)”"),
                    systemImage: "arrow.clockwise")
             {
                 do {
@@ -523,25 +501,26 @@ private struct SyntaxListView: View {
             .disabled(!selection.isRestorable)
             
             if isContext {
-                Button(String(localized: "Action.delete.label", defaultValue: "Delete"), systemImage: "trash") {
+                Button(.init("Action.delete.label", defaultValue: "Delete"), systemImage: "trash") {
                     self.deletingItem = selection.name
-                    self.isDeleteConfirmationPresented = true
                 }
                 .disabled(selection.isBundled)
             }
             
             Button(isContext
-                   ? String(localized: "Action.export.label", defaultValue: "Export…")
-                   : String(localized: "Action.export.named.label", defaultValue: "Export “\(selection.name)”…"),
+                   ? .init("Action.export.ellipsis.label", defaultValue: "Export…")
+                   : .init("Action.export.ellipsis.named.label", defaultValue: "Export “\(selection.name)”…"),
                    systemImage: "square.and.arrow.up")
             {
-                self.exportingItem = TransferableSyntax(name: selection.name, url: self.manager.urlForUserSetting(name: selection.name))
-                self.isExporterPresented = true
+                if let url = self.manager.urlForUserSetting(name: selection.name) {
+                    self.exportingItem = TransferableSyntax(name: selection.name, url: url)
+                    self.isExporterPresented = true
+                }
             }
             .modifierKeyAlternate(.option) {
                 Button(isContext
-                       ? String(localized: "Action.revealInFinder.label", defaultValue: "Reveal in Finder")
-                       : String(localized: "Action.revealInFinder.named.label", defaultValue: "Reveal “\(selection.name)” in Finder"),
+                       ? .init("Action.revealInFinder.label", defaultValue: "Reveal in Finder")
+                       : .init("Action.revealInFinder.named.label", defaultValue: "Reveal “\(selection.name)” in Finder"),
                        systemImage: "finder")
                 {
                     guard let url = self.manager.urlForUserSetting(name: selection.name) else { return }
@@ -551,7 +530,6 @@ private struct SyntaxListView: View {
             }
             .disabled(!selection.isCustomized)
             
-            // -> ShareLink in menu can't find the appropriate popover origin. (2025-08, macOS 26, FB19287270)
             if let url = self.manager.urlForUserSetting(name: selection.name) {
                 ShareLink(item: url)
                     .disabled(!selection.isCustomized)
@@ -561,11 +539,11 @@ private struct SyntaxListView: View {
         if !isContext {
             Divider()
             
-            Button(String(localized: "Action.import.ellipsis.label", defaultValue: "Import…"), systemImage: "square.and.arrow.down") {
+            Button(.init("Action.import.ellipsis.label", defaultValue: "Import…"), systemImage: "square.and.arrow.down") {
                 self.isImporterPresented = true
             }
             .modifierKeyAlternate(.option) {
-                Button(String(localized: "Reload All Syntaxes", table: "FormatSettings"), systemImage: "arrow.clockwise") {
+                Button(.init("Reload All Syntaxes", table: "FormatSettings", comment: "verb; menu item"), systemImage: "arrow.clockwise") {
                     Task {
                         await self.manager.invalidateUserSettings()
                     }
@@ -574,10 +552,43 @@ private struct SyntaxListView: View {
             
             Divider()
             
-            Button(String(localized: "Show File Mapping Conflicts", table: "FormatSettings"), systemImage: "exclamationmark.triangle") {
+            Button(.init("Customize Syntax Menu…", table: "FormatSettings", comment: "verb; menu item"), systemImage: "square.and.pencil") {
+                self.isListCustomizationViewPresented = true
+            }
+            
+            Button(.init("Show File Mapping Conflicts", table: "FormatSettings", comment: "verb; menu item"), systemImage: "exclamationmark.triangle") {
                 self.isFileMappingConflictPresented = true
             }
             .disabled(self.manager.mappingConflicts.isEmpty)
+        }
+    }
+    
+    
+    /// Imports setting files at the given URLs.
+    ///
+    /// - Parameter urls: The file URLs to import.
+    private func importSettings(at urls: [URL]) {
+        
+        for url in urls where url.isFileURL {
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer {
+                if accessing { url.stopAccessingSecurityScopedResource() }
+            }
+            
+            let name = url.deletingPathExtension().lastPathComponent
+            do {
+                let type = try url.resourceValues(forKeys: [.contentTypeKey]).contentType
+                guard type?.conforms(to: .cotSyntax) == true || type?.conforms(to: .yaml) == true else { continue }
+                
+                try self.manager.importSetting(.url(url), name: name, type: type, overwrite: false)
+            } catch let error as ImportDuplicationError {
+                self.importingError = error
+                return
+            } catch {
+                self.error = error
+                return
+            }
+            self.selection = self.manager.state(of: name)
         }
     }
 }
@@ -588,28 +599,7 @@ private struct TransferableSyntax: TransferableFile {
     static let fileType: UTType = .cotSyntax
     
     var name: String
-    var url: URL?
-}
-
-
-extension TransferableSyntax: FileDocument {
-    
-    static var readableContentTypes: [UTType] { [Self.fileType] }
-    static var writableContentTypes: [UTType] { [Self.fileType] }
-    
-    
-    init(configuration: ReadConfiguration) throws {
-        
-        throw CocoaError(.fileReadUnsupportedScheme)
-    }
-    
-    
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        
-        guard let url else { throw CocoaError(.fileNoSuchFile) }
-        
-        return try FileWrapper(url: url, options: .immediate)
-    }
+    var url: URL
 }
 
 
@@ -617,4 +607,5 @@ extension TransferableSyntax: FileDocument {
 
 #Preview {
     FormatSettingsView()
+        .scenePadding()
 }

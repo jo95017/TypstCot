@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2023-2025 1024jp
+//  © 2023-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -33,7 +33,7 @@ struct LiveTextInsertionView: View {
     var length: Double = 500
     var actionHandler: (String) -> Void
     
-    var dismiss: () -> Void = { }
+    @Environment(\.dismiss) private var dismiss
     
     private static let analyzer = ImageAnalyzer()
     
@@ -57,19 +57,13 @@ struct LiveTextInsertionView: View {
                 Spacer()
                 
                 if let transcript = try? self.result?.get().transcript, !transcript.isEmpty {
-                    Button(String(localized: "Insert", table: "LiveTextInsertion", comment: "button label")) {
+                    Button(.init("Action.insert.label", defaultValue: "Insert")) {
                         self.actionHandler(transcript)
                         self.dismiss()
                     }.keyboardShortcut(.defaultAction)
                 } else {
-                    if #available(macOS 26, *) {
-                        Button(role: .close) {
-                            self.dismiss()
-                        }
-                    } else {
-                        Button(String(localized: "Close", table: "LiveTextInsertion", comment: "button label")) {
-                            self.dismiss()
-                        }
+                    Button(role: .close) {
+                        self.dismiss()
                     }
                 }
             }
@@ -77,11 +71,7 @@ struct LiveTextInsertionView: View {
             .scenePadding([.horizontal, .bottom])
         }
         .task {
-            do {
-                self.result = .success(try await Self.analyzer.analyze(self.image, orientation: .up, configuration: .init([.text])))
-            } catch {
-                self.result = .failure(error)
-            }
+            self.result = await Result { try await Self.analyzer.analyze(self.image, orientation: .up, configuration: .init([.text])) }
         }
         .controlSize(.small)
         .fixedSize()
@@ -105,14 +95,10 @@ struct LiveTextInsertionView: View {
                         .modifier(HUDStyle())
                     
                 case .failure(let error):
-                    VStack(spacing: 4) {
-                        Label(String(localized: "Detection failed", table: "LiveTextInsertion"), systemImage: "exclamationmark.triangle")
-                            .symbolVariant(.fill)
-                        Text(error.localizedDescription)
-                            .lineLimit(nil)
-                            .controlSize(.small)
-                    }
-                    .padding(.horizontal, 4)
+                    ContentUnavailableView(.init("Detection failed", table: "LiveTextInsertion"),
+                                           systemImage: "exclamationmark.triangle",
+                                           description: Text(error.localizedDescription).font(.subheadline))
+                    .symbolVariant(.fill)
                     .modifier(HUDStyle())
                     
                 case nil:
@@ -162,9 +148,10 @@ private struct LiveTextOverlayView: NSViewRepresentable {
 
 private extension NSImage {
     
+    /// Whether the image is in portrait orientation.
     var isPortrait: Bool {
         
-        self.size.width >= self.size.height
+        self.size.width < self.size.height
     }
 }
 
@@ -173,4 +160,8 @@ private extension NSImage {
 
 #Preview {
     LiveTextInsertionView(image: NSApp.applicationIconImage, length: 200) { _ in }
+}
+
+#Preview("error") {
+    LiveTextInsertionView(image: .init(), length: 400) { _ in }
 }

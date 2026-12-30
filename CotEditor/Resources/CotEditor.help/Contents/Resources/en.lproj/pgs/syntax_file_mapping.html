@@ -3,7 +3,7 @@
 
 <head>
 	<meta charset="UTF-8">
-	<meta name="keywords" content="syntax, file mapping, extension, shebang, interpreter">
+	<meta name="keywords" content="syntax, file mapping, extension, file type, shebang, interpreter">
 	<link rel="stylesheet" href="../../Shared/sty/standard.css">
 	<script defer src="../../Shared/js/toc.js"></script>
 	
@@ -25,16 +25,16 @@
 <ol>
 	<li>
 		<p><em>Filename</em>:</p>
-		<p>CotEditor first tries to determine the syntax from the entire filename. Case is generally ignored; however, case-matching filenames are prioritized when multiple syntaxes are found.</p>
+		<p>CotEditor first tries to determine the syntax from the entire filename. Filenames are case-sensitive.</p>
 		<ul>
 			<li><p>.htaccess → Apache</p></li>
 			<li><p>Makefile → Makefile</p></li>
 		</ul>
 	</li>
-
+	
 	<li>
 		<p><em>File extension</em>:</p>
-		<p>If no syntax is found from the filename, CotEditor then tries to determine the syntax from the file extension. Case is generally ignored; however, case-matching extensions are prioritized when multiple syntaxes are found.</p>
+		<p>If no syntax is found from the filename, CotEditor then tries to determine the syntax from the file extension. Extensions are case-insensitive.</p>
 		<p>For example:</p>
 		<ul>
 			<li><p>.html → HTML</p></li>
@@ -64,6 +64,15 @@
 	</li>
 	
 	<li>
+		<p><em>File type</em>:</p>
+		<p>If no corresponding syntax is found up to this point but the document has a file type that macOS identifies as a kind of JSON, CotEditor automatically applies the JSON syntax.</p>
+		<p>For example:</p>
+		<ul>
+			<li><p>.geojson → JSON</p></li>
+		</ul>
+	</li>
+	
+	<li>
 		<p><em>None</em>:</p>
 		<p>If no appropriate syntax can be found, the “None” syntax is applied.</p>
 	</li>
@@ -82,7 +91,7 @@
 <section>
 <h2>Solve file mapping conflicts</h2>
 
-<p>There are no conflicts among the built-in syntaxes. However, if you add custom syntaxes or modify built-in syntaxes, file mappings can conflict. You can check for mapping conflicts by choosing Show File Mapping Conflicts from the Action pop-up menu in the available syntaxes list in Format settings. If the menu item is dimmed, there are no conflicts.</p>
+<p>There are no conflicts among the built-in syntaxes. However, if you add custom syntaxes or modify built-in syntaxes, file mappings can conflict. You can check for mapping conflicts by choosing Show File Mapping Conflicts from the More menu in the available syntaxes list in Format settings. If the menu item is dimmed, there are no conflicts.</p>
 
 <p>You can leave file mapping conflicts unresolved as long as documents open with the expected syntax. This doesn’t cause any issues.</p>
 </section>

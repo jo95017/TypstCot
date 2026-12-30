@@ -4,12 +4,6 @@
     "Automatic" : {
       "comment" : "menu item title for automatic encoding detection",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Автоматично"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38,6 +32,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑटोमैटिक"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatikus"
           }
         },
         "it" : {
@@ -88,6 +94,12 @@
             "value" : "Otomatik"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматично"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109,14 +121,8 @@
       }
     },
     "Open as read-only" : {
-      "comment" : "toggle button label",
+      "comment" : "verb; checkbox",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отвори само за четене"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -145,6 +151,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir en lecture seule"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल-पढ़ने के लिए खोलें"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megnyitás írásvédett módban"
           }
         },
         "it" : {
@@ -180,7 +198,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir como somente leitura"
+            "value" : "Abrir como Somente Leitura"
           }
         },
         "ru" : {
@@ -193,6 +211,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salt okunur olarak aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити лише для читання"
           }
         },
         "zh-Hans" : {
@@ -216,14 +240,8 @@
       }
     },
     "Show invisible files" : {
-      "comment" : "toggle button label",
+      "comment" : "verb; checkbox",
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Покажи скритите файлове"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -252,6 +270,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher les fichiers cachés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अदृश्य फ़ाइलें दिखाएँ"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejtett fájlok megjelenítése"
           }
         },
         "it" : {
@@ -287,7 +317,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar arquivos ocultos"
+            "value" : "Mostrar Arquivos Ocultos"
           }
         },
         "ru" : {
@@ -300,6 +330,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gizli dosyaları göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показувати невидимі файли"
           }
         },
         "zh-Hans" : {
@@ -324,12 +360,6 @@
     },
     "Text encoding:" : {
       "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кодиране на текста:"
-          }
-        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -357,7 +387,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encodage du texte :"
+            "value" : "Encodage du texte :"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेक्स्ट एनकोडिंग :"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szövegkódolás:"
           }
         },
         "it" : {
@@ -406,6 +448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metin kodlaması:"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кодування тексту:"
           }
         },
         "zh-Hans" : {

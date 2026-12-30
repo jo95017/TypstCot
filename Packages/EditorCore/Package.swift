@@ -1,4 +1,4 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.4
 
 import PackageDescription
 
@@ -6,7 +6,7 @@ let package = Package(
     name: "EditorCore",
     defaultLocalization: "en",
     platforms: [
-        .macOS(.v15),
+        .macOS(.v26),
     ],
     products: [
         .library(name: "EditorCore", targets: [
@@ -14,9 +14,11 @@ let package = Package(
             "Defaults",
             "DocumentFile",
             "FileEncoding",
+            "FolderFind",
             "Invisible",
             "LineEnding",
             "LineSort",
+            "RMate",
             "SemanticVersioning",
             "StringUtils",
             "TextClipping",
@@ -25,26 +27,12 @@ let package = Package(
             "URLUtils",
             "ValueRange",
         ]),
-        
-        .library(name: "CharacterInfo", targets: ["CharacterInfo"]),
-        .library(name: "Defaults", targets: ["Defaults"]),
-        .library(name: "DocumentFile", targets: ["DocumentFile"]),
-        .library(name: "FileEncoding", targets: ["FileEncoding"]),
-        .library(name: "Invisible", targets: ["Invisible"]),
-        .library(name: "LineEnding", targets: ["LineEnding"]),
-        .library(name: "LineSort", targets: ["LineSort"]),
-        .library(name: "SemanticVersioning", targets: ["SemanticVersioning"]),
-        .library(name: "StringUtils", targets: ["StringUtils"]),
-        .library(name: "TextClipping", targets: ["TextClipping"]),
-        .library(name: "TextEditing", targets: ["TextEditing"]),
-        .library(name: "TextFind", targets: ["TextFind"]),
-        .library(name: "URLUtils", targets: ["URLUtils"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/SimplyDanny/SwiftLintPlugins", from: Version(0, 62, 0)),
+        .package(url: "https://github.com/SimplyDanny/SwiftLintPlugins", from: Version(0, 65, 0)),
     ],
     targets: [
-        .target(name: "CharacterInfo", resources: [.process("Resources")]),
+        .target(name: "CharacterInfo"),
         .testTarget(name: "CharacterInfoTests", dependencies: ["CharacterInfo"]),
         
         .target(name: "Defaults"),
@@ -53,21 +41,27 @@ let package = Package(
         .target(name: "DocumentFile", dependencies: ["FileEncoding", "URLUtils"]),
         .testTarget(name: "DocumentFileTests", dependencies: ["DocumentFile"]),
         
-        .target(name: "FileEncoding", dependencies: ["ValueRange"], resources: [.process("Resources")]),
+        .target(name: "FileEncoding", dependencies: ["ValueRange"]),
         .testTarget(name: "FileEncodingTests", dependencies: ["FileEncoding"], resources: [.process("Resources")]),
+        
+        .target(name: "FolderFind", dependencies: ["DocumentFile", "FileEncoding", "LineEnding", "StringUtils", "TextFind"]),
+        .testTarget(name: "FolderFindTests", dependencies: ["FolderFind"]),
         
         .target(name: "Invisible"),
         
-        .target(name: "LineEnding", dependencies: ["StringUtils", "ValueRange"], resources: [.process("Resources")]),
+        .target(name: "LineEnding", dependencies: ["StringUtils", "ValueRange"]),
         .testTarget(name: "LineEndingTests", dependencies: ["LineEnding", "StringUtils"]),
         
         .target(name: "LineSort", dependencies: ["StringUtils"]),
         .testTarget(name: "LineSortTests", dependencies: ["LineSort"]),
         
+        .target(name: "RMate"),
+        .testTarget(name: "RMateTests", dependencies: ["RMate"]),
+        
         .target(name: "SemanticVersioning"),
         .testTarget(name: "SemanticVersioningTests", dependencies: ["SemanticVersioning"]),
         
-        .target(name: "StringUtils", resources: [.process("Resources")]),
+        .target(name: "StringUtils"),
         .testTarget(name: "StringUtilsTests", dependencies: ["StringUtils"]),
         
         .target(name: "TextClipping"),
@@ -76,8 +70,8 @@ let package = Package(
         .target(name: "TextEditing", dependencies: ["StringUtils"]),
         .testTarget(name: "TextEditingTests", dependencies: ["TextEditing"]),
         
-        .target(name: "TextFind", dependencies: ["StringUtils", "ValueRange"]),
-        .testTarget(name: "TextFindTests", dependencies: ["TextFind"]),
+        .target(name: "TextFind", dependencies: ["LineEnding", "StringUtils", "ValueRange"]),
+        .testTarget(name: "TextFindTests", dependencies: ["LineEnding", "TextFind"]),
         
         .target(name: "URLUtils"),
         .testTarget(name: "URLUtilsTests", dependencies: ["URLUtils"]),

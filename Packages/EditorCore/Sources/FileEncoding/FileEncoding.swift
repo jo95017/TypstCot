@@ -26,7 +26,7 @@
 
 public import Foundation
 
-public struct FileEncoding: Equatable, Hashable, Sendable {
+public struct FileEncoding: Hashable, Sendable {
     
     public static let utf8 = FileEncoding(encoding: .utf8)
     
@@ -56,5 +56,12 @@ public struct FileEncoding: Equatable, Hashable, Sendable {
             ? String(localized: "\(localizedName) with BOM", bundle: .module,
                      comment: "encoding name for UTF-8 with BOM (%@ is the system localized name for UTF-8)")
             : localizedName
+    }
+    
+    
+    /// Whether this file encoding includes a byte-order mark (BOM).
+    public var hasBOM: Bool {
+        
+        self.withUTF8BOM || self.encoding == .utf16 || self.encoding == .utf32
     }
 }

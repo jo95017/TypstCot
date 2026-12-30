@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2022-2024 1024jp
+//  © 2022-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -39,15 +39,14 @@ import SwiftUI
 
 struct SavePanelAccessory: View {
     
-    @State var options: SaveOptions
+    @Bindable var options: SaveOptions
     
     
     // MARK: View
     
     var body: some View {
         
-        Toggle(String(localized: "Make file executable", table: "SavePanelAccessory", comment: "toggle button label"), isOn: $options.isExecutable)
-            .padding(10)
+        Toggle(.init("Make file executable", table: "SavePanelAccessory", comment: "verb; checkbox"), isOn: $options.isExecutable)
     }
 }
 
@@ -56,4 +55,5 @@ struct SavePanelAccessory: View {
 
 #Preview {
     SavePanelAccessory(options: SaveOptions(isExecutable: false))
+        .scenePadding()
 }

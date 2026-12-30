@@ -38,39 +38,26 @@ struct ExportSettingsView: View {
     @State private var types: Types = .all
     @State private var document: PortableSettingsDocument?
     @State private var isFileExporterPresented = false
-    @State private var error: (any Error)?
+    @State private var error: any Error?
     
     
     var body: some View {
         
         VStack(alignment: .leading) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Export Settings", tableName: "SettingsPorting")
+                Text("Export Settings", tableName: "SettingsPorting", comment: "view title")
                     .font(.system(size: 14, weight: .semibold))
                 Text("Export selected settings as an archive to allow importing into other computers.", tableName: "SettingsPorting")
+                    .controlSize(.small)
+                    .foregroundStyle(.secondary)
             }
             .padding(.bottom, 12)
             
             PortableTypesView(types: $types, includedTypes: self.includedTypes)
             
-            HStack {
-                HelpLink(anchor: "howto_port_settings")
-                Spacer()
-                
-                SubmitButtonGroup(String(localized: "Action.export.label", defaultValue: "Export…")) {
-                    do {
-                        self.document = try PortableSettingsDocument(including: self.types)
-                    } catch {
-                        self.error = error
-                        return
-                    }
-                    self.isFileExporterPresented = true
-                } cancelAction: {
-                    self.dismiss()
-                }
+            SubmitButtonGroup(.init("Action.export.ellipsis.label", defaultValue: "Export…"), helpAnchor: "howto_port_settings", action: self.exportSettings)
                 .disabled(self.types.isEmpty)
-            }
-            .padding(.top)
+                .padding(.top)
         }
         .fileExporter(isPresented: $isFileExporterPresented, document: self.document, contentTypes: [.cotSettings], defaultFilename: nil) { result in
             self.document = nil
@@ -82,11 +69,22 @@ struct ExportSettingsView: View {
             }
         } onCancellation: {
             self.document = nil
-            self.dismiss()
         }
         .alert(error: $error)
-        .scenePadding()
-        .frame(width: 380)
+    }
+    
+    
+    /// Exports the selected settings.
+    private func exportSettings() {
+        
+        do {
+            self.document = try PortableSettingsDocument(including: self.types)
+        } catch {
+            self.error = error
+            return
+        }
+        
+        self.isFileExporterPresented = true
     }
 }
 
@@ -95,7 +93,6 @@ struct ImportSettingsView: View {
     
     typealias Types = PortableSettingsDocument.SettingTypes
     
-    var name: String
     var document: PortableSettingsDocument
     
     
@@ -103,13 +100,13 @@ struct ImportSettingsView: View {
     
     @State private var types: Types = .all
     @State private var documentError: PortableSettingsDocument.Error?
-    @State private var error: (any Error)?
+    @State private var error: any Error?
     
     
     var body: some View {
         
         VStack(alignment: .leading, spacing: 8) {
-            Text(self.name)
+            Text("Import Settings", tableName: "SettingsPorting", comment: "view title")
                 .font(.system(size: 14, weight: .semibold))
             
             if let documentError {
@@ -118,26 +115,12 @@ struct ImportSettingsView: View {
             }
             
             Text("Select the items to import:", tableName: "SettingsPorting")
+                .zIndex(1)
             PortableTypesView(types: $types, includedTypes: self.document.bundledSettings)
             
-            HStack {
-                HelpLink(anchor: "howto_port_settings")
-                Spacer()
-                
-                SubmitButtonGroup(String(localized: "Action.import.ellipsis.label", defaultValue: "Import…")) {
-                    do {
-                        try self.document.applySettings(types: self.types)
-                    } catch {
-                        self.error = error
-                        return
-                    }
-                    self.dismiss()
-                } cancelAction: {
-                    self.dismiss()
-                }
+            SubmitButtonGroup(.init("Action.import.ellipsis.label", defaultValue: "Import…"), helpAnchor: "howto_port_settings", action: self.importSettings)
                 .disabled(self.types.isEmpty)
-            }
-            .padding(.top)
+                .padding(.top)
         }
         .onAppear {
             self.documentError = nil
@@ -148,8 +131,20 @@ struct ImportSettingsView: View {
             }
         }
         .alert(error: $error)
-        .scenePadding()
-        .frame(width: 380)
+    }
+    
+    
+    /// Imports the selected settings.
+    private func importSettings() {
+        
+        do {
+            try self.document.applySettings(types: self.types)
+        } catch {
+            self.error = error
+            return
+        }
+        
+        self.dismiss()
     }
     
     
@@ -167,8 +162,9 @@ struct ImportSettingsView: View {
                     Text(self.error.localizedDescription)
                 }
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
+                Image(systemName: "exclamationmark.triangle")
             }
+            .symbolVariant(.fill)
             .symbolRenderingMode(.multicolor)
             .fixedSize(horizontal: false, vertical: true)
             .controlSize(.small)
@@ -193,35 +189,46 @@ private struct PortableTypesView: View {
     
     var body: some View {
         
-        VStack(alignment: .leading, spacing: 8) {
+        Form {
             Toggle(isOn: $types.bind(.settings)) {
-                Text(String(localized: "SettingTypes.settings.label", defaultValue: "Settings", table: "SettingsPorting"))
-                Text(String(localized: "SettingTypes.settings.description", defaultValue: "All settings in the Settings window", table: "SettingsPorting"))
+                Text(.init("SettingTypes.settings.label", defaultValue: "Settings", table: "SettingsPorting"))
+                Text(.init("SettingTypes.settings.description", defaultValue: "All settings in the Settings window", table: "SettingsPorting"))
             }
             
             if let names = self.includedTypes[.themes], !names.isEmpty {
                 Toggle(isOn: $types.bind(.themes)) {
-                    Text(String(localized: "SettingTypes.themes.label", defaultValue: "Themes", table: "SettingsPorting"))
+                    Text(.init("SettingTypes.themes.label", defaultValue: "Themes", table: "SettingsPorting"))
                     Text("\(names.count) custom themes", tableName: "SettingsPorting")
                 }
             }
             
             if let names = self.includedTypes[.syntaxes], !names.isEmpty {
                 Toggle(isOn: $types.bind(.syntaxes)) {
-                    Text(String(localized: "SettingTypes.syntaxes.label", defaultValue: "Syntaxes", table: "SettingsPorting"))
+                    Text(.init("SettingTypes.syntaxes.label", defaultValue: "Syntaxes", table: "SettingsPorting"))
                     Text("\(names.count) custom syntaxes", tableName: "SettingsPorting")
                 }
             }
             
             if let names = self.includedTypes[.replacements], !names.isEmpty {
                 Toggle(isOn: $types.bind(.replacements)) {
-                    Text(String(localized: "SettingTypes.replacements.label", defaultValue: "Multiple Replace Definitions", table: "SettingsPorting"))
+                    Text(.init("SettingTypes.replacements.label", defaultValue: "Multiple Replace Definitions", table: "SettingsPorting"))
                     Text("\(names.count) definitions", tableName: "SettingsPorting",
                          comment: "unit for multiple replace settings")
                 }
             }
+            
+            if let names = self.includedTypes[.fileScopes], !names.isEmpty {
+                Toggle(isOn: $types.bind(.fileScopes)) {
+                    Text(.init("SettingTypes.fileScopes.label", defaultValue: "File Scopes", table: "SettingsPorting"))
+                    Text("\(names.count) items", tableName: "SettingsPorting",
+                         comment: "unit for file scopes")
+                }
+            }
         }
         .monospacedDigit()
+        .formStyle(.grouped)
+        .scrollBounceBehavior(.basedOnSize)
+        .padding(-20)  // cancel paddings automatically added to grouped form (2026-09, macOS 26)
     }
 }
 
@@ -254,11 +261,13 @@ extension PortableSettingsDocument.Error: LocalizedError {
 
 #Preview("Export Settings") {
     ExportSettingsView(includedTypes: PortableSettingsDocument.exportableSettings)
+        .scenePadding()
 }
 
 #Preview("Import Settings") {
     var document = try! PortableSettingsDocument(including: .all)
     document.info.version = Version(6, 0, 0)
     
-    return ImportSettingsView(name: "Untitled", document: document)
+    return ImportSettingsView(document: document)
+        .scenePadding()
 }

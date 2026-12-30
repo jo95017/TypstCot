@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2017-2025 1024jp
+//  © 2017-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -28,23 +28,19 @@ import StringUtils
 
 struct CustomSurroundView: View {
     
-    private enum Focus {
+    private enum AppStorageKey {
         
-        case beginField
-        case endField
+        static let beginString = "beginCustomSurroundString"
+        static let endString = "endCustomSurroundString"
     }
     
-    var dismiss: () -> Void = { }
     
-    @Environment(\.resetFocus) private var resetFocus
+    @Environment(\.dismiss) private var dismiss
     
-    @AppStorage("beginCustomSurroundString") private var defaultBeginString: String?
-    @AppStorage("endCustomSurroundString") private var defaultEndString: String?
+    @AppStorage(AppStorageKey.beginString) private var defaultBeginString: String?
+    @AppStorage(AppStorageKey.endString) private var defaultEndString: String?
     
-    @FocusState private var focus: Focus?
-    @Namespace private var namespace
-    
-    @State private var pair: Pair<String> = .init("", "")
+    @State private var pair: Pair<String>
     private var completionHandler: (_ pair: Pair<String>) -> Void
     
     
@@ -59,10 +55,12 @@ struct CustomSurroundView: View {
         
         self.completionHandler = completionHandler
         
-        if let pair {
-            self.pair = pair
-        } else if let begin = self.defaultBeginString {
-            self.pair = Pair(begin, self.defaultEndString ?? "")
+        self.pair = if let pair {
+            pair
+        } else if let begin = UserDefaults.standard.string(forKey: AppStorageKey.beginString) {
+            Pair(begin, UserDefaults.standard.string(forKey: AppStorageKey.endString) ?? "")
+        } else {
+            Pair("", "")
         }
     }
     
@@ -74,37 +72,23 @@ struct CustomSurroundView: View {
                 .fontWeight(.semibold)
             
             HStack(alignment: .firstTextBaseline) {
-                LabeledContent(String(localized: "Begin:", table: "CustomSurround")) {
+                LabeledContent(.init("Begin:", table: "CustomSurround")) {
                     TextField(text: $pair.begin, label: EmptyView.init)
                         .frame(width: 48)
                 }
-                .focused($focus, equals: .beginField)
                 .padding(.trailing)
                 
-                LabeledContent(String(localized: "End:", table: "CustomSurround")) {
+                LabeledContent(.init("End:", table: "CustomSurround")) {
                     TextField(text: $pair.end, prompt: Text(self.pair.begin), label: EmptyView.init)
                         .frame(width: 48)
                 }
-                .focused($focus, equals: .endField)
             }
             .onSubmit(self.submit)
-            .fixedSize()
             
-            HStack {
-                Spacer()
-                SubmitButtonGroup {
-                    self.submit()
-                } cancelAction: {
-                    self.dismiss()
-                }
-            }
-            .padding(.top, 8)
-        }
-        .onAppear {
-            self.focus = .beginField
+            SubmitButtonGroup(action: self.submit)
+                .padding(.top)
         }
         .fixedSize()
-        .scenePadding()
     }
     
     
@@ -113,11 +97,9 @@ struct CustomSurroundView: View {
     /// Submits the current input.
     private func submit() {
         
-        self.resetFocus(in: self.namespace)
-        
         guard !self.pair.begin.isEmpty else { return NSSound.beep() }
         
-        // use beginString also for end delimiter if endString is empty
+        // use beginString also for the end delimiter if endString is empty
         let endString = self.pair.end.isEmpty ? self.pair.begin : self.pair.end
         
         self.completionHandler(Pair(self.pair.begin, endString))
@@ -135,4 +117,5 @@ struct CustomSurroundView: View {
 
 #Preview {
     CustomSurroundView(pair: nil) { _ in }
+        .scenePadding()
 }

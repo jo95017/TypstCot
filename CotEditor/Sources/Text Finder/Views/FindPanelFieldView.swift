@@ -39,9 +39,10 @@ struct FindPanelFieldView: View {
     @AppStorage(.findInSelection) private var inSelection: Bool
     @AppStorage(.findRegexUnescapesReplacementString) private var unescapesReplacementString: Bool
     
-    @State private var settings: TextFinderSettings = .shared
+    @Bindable private var settings: TextFinderSettings = .shared
     @State private var result: FindResult?
     @State private var resultClientIdentifier: ObjectIdentifier?
+    @State private var didFindObserver: NotificationCenter.ObservationToken?
     @State private var isPressingShift = false
     @State private var isRegexReferencePresented = false
     @State private var isSettingsPresented = false
@@ -54,7 +55,7 @@ struct FindPanelFieldView: View {
     var body: some View {
         
         VStack {
-            FindTextField(String(localized: "Find", table: "TextFind", comment: "placeholder"),
+            FindTextField(.init("Find", table: "TextFind", comment: "placeholder"),
                           text: $settings.findString,
                           mode: .search,
                           isRegularExpression: self.usesRegularExpression,
@@ -71,11 +72,13 @@ struct FindPanelFieldView: View {
                 }
             }
             .onModifierKeysChanged(mask: .shift) { _, new in self.isPressingShift = new.contains(.shift) }
+            .clipShape(.rect(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator))
             .overlay(alignment: .top) {
                 HStack(alignment: .firstTextBaseline) {
-                    HistoryMenu(String(localized: "Recent Searches", table: "TextFind", comment: "menu item header"),
+                    HistoryMenu(.init("Recent Searches", table: "TextFind", comment: "menu item header"),
                                 defaultKey: .findHistory, systemImage: "magnifyingglass",
-                                clearLabel: String(localized: "Clear Recent Searches", table: "TextFind", comment: "menu item label"),
+                                clearLabel: .init("Clear Recent Searches", table: "TextFind", comment: "verb; menu item"),
                                 value: $settings.findString)
                     Spacer()
                     FindPanelFieldAccessoryView(result: self.findResultMessage,
@@ -84,19 +87,21 @@ struct FindPanelFieldView: View {
                 }
                 .padding(.trailing, self.scrollerThickness)
             }
-            .help(String(localized: "Type the text to search for.", table: "TextFind", comment: "tooltip"))
+            .help(.init("Type the text to search for.", table: "TextFind", comment: "tooltip"))
             .frame(minHeight: 44)
             
-            FindTextField(String(localized: "Replace with", table: "TextFind", comment: "placeholder"),
+            FindTextField(.init("Replace with", table: "TextFind", comment: "placeholder"),
                           text: $settings.replacementString,
                           mode: .replacement(unescapes: self.unescapesReplacementString),
                           isRegularExpression: self.usesRegularExpression,
                           trailingInset: self.replaceMessageWidth)
+            .clipShape(.rect(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator))
             .overlay(alignment: .top) {
                 HStack(alignment: .firstTextBaseline) {
-                    HistoryMenu(String(localized: "Recent Replacements", table: "TextFind", comment: "menu item header"),
+                    HistoryMenu(.init("Recent Replacements", table: "TextFind", comment: "menu item header"),
                                 defaultKey: .replaceHistory, systemImage: "pencil",
-                                clearLabel: String(localized: "Clear Recent Replacements", table: "TextFind", comment: "menu item label"),
+                                clearLabel: .init("Clear Recent Replacements", table: "TextFind", comment: "verb; menu item"),
                                 value: $settings.replacementString)
                     Spacer()
                     FindPanelFieldAccessoryView(result: (self.result?.action == .replace) ? self.result?.message : nil,
@@ -105,41 +110,43 @@ struct FindPanelFieldView: View {
                 }
                 .padding(.trailing, self.scrollerThickness)
             }
-            .help(String(localized: "Type the text to replace the found text.", table: "TextFind", comment: "tooltip"))
+            .help(.init("Type the text to replace the found text.", table: "TextFind", comment: "tooltip"))
             .frame(minHeight: 44)
             
-            HStack(spacing: 12) {
-                HStack(spacing: 4) {
-                    Toggle(String(localized: "Regular Expression", table: "TextFind", comment: "toggle button label"), isOn: $usesRegularExpression)
-                        .help(String(localized: "Select to search with regular expression.", table: "TextFind", comment: "tooltip"))
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Toggle(.init("Regular Expression", table: "TextFind", comment: "toggle button"), isOn: $usesRegularExpression)
+                        .help(.init("Select to search with regular expression.", table: "TextFind", comment: "tooltip"))
                         .fixedSize()
                     HelpLink {
                         self.isRegexReferencePresented.toggle()
                     }
-                    .help(String(localized: "Show quick reference for regular expression syntax.", table: "TextFind", comment: "tooltip"))
+                    .help(.init("Show quick reference for regular expression syntax.", table: "TextFind", comment: "tooltip"))
+                    .controlSize(.mini)
                     .detachablePopover(isPresented: $isRegexReferencePresented, arrowEdge: .bottom) {
                         RegularExpressionReferenceView()
+                            .scenePadding()
                     }
-                    .controlSize(.mini)
                 }
-                Toggle(String(localized: "Ignore Case", table: "TextFind", comment: "toggle button label"), isOn: $ignoresCase)
-                    .help(String(localized: "Select to ignore character case on search.", table: "TextFind", comment: "tooltip"))
+                Toggle(.init("Ignore Case", table: "TextFind", comment: "toggle button"), isOn: $ignoresCase)
+                    .help(.init("Select to ignore character case on search.", table: "TextFind", comment: "tooltip"))
                     .fixedSize()
-                Toggle(String(localized: "In Selection", table: "TextFind", comment: "toggle button label"), isOn: $inSelection)
-                    .help(String(localized: "Select to search text only from selection.", table: "TextFind", comment: "tooltip"))
+                Toggle(.init("In Selection", table: "TextFind", comment: "toggle button"), isOn: $inSelection)
+                    .help(.init("Select to search text only from selection.", table: "TextFind", comment: "tooltip"))
                     .fixedSize()
                 
                 Spacer()
                 
-                Button(String(localized: "Advanced options", table: "TextFind", comment: "accessibility label"), systemImage: "ellipsis") {
+                Button(.init("Advanced options", table: "TextFind", comment: "accessibility label"), systemImage: "ellipsis") {
                     self.isSettingsPresented.toggle()
                 }
-                .popover(isPresented: $isSettingsPresented, arrowEdge: .trailing) {
-                    FindSettingsView()
-                }
+                .help(.init("Show advanced options", table: "TextFind", comment: "tooltip"))
                 .symbolVariant(.circle)
                 .labelStyle(.iconOnly)
-                .help(String(localized: "Show advanced options", table: "TextFind", comment: "tooltip"))
+                .popover(isPresented: $isSettingsPresented, arrowEdge: .trailing) {
+                    FindSettingsView()
+                        .scenePadding()
+                }
             }
             .controlSize(.small)
         }
@@ -156,11 +163,15 @@ struct FindPanelFieldView: View {
                 self.resultClientIdentifier = nil
             }
         }
-        .task {
-            for await notification in NotificationCenter.default.notifications(named: TextFinder.DidFindMessage.name) {
-                self.result = notification.userInfo?["result"] as? FindResult
-                self.resultClientIdentifier = notification.userInfo?["clientIdentifier"] as? ObjectIdentifier
+        .onAppear {
+            guard self.didFindObserver == nil else { return }
+            self.didFindObserver = NotificationCenter.default.addObserver(for: TextFinder.DidFindMessage.self) { message in
+                self.result = message.result
+                self.resultClientIdentifier = message.clientIdentifier
             }
+        }
+        .onDisappear {
+            self.didFindObserver = nil
         }
         .task {
             for await notification in NotificationCenter.default.notifications(named: NSTextView.didChangeSelectionNotification) {
@@ -220,27 +231,27 @@ private struct FindPanelFieldAccessoryView: View {
     
     var body: some View {
         
-        if !self.text.isEmpty {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                if let result {
-                    Text(result)
-                        .monospacedDigit()
-                        .padding(.horizontal, 2)
-                        .foregroundStyle(.tertiary)
-                        .background(.background)
-                        .clipShape(.rect(cornerRadius: 2))
-                }
-                
-                Button(String(localized: "Clear", table: "TextFind", comment: "button label"), systemImage: "xmark") {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if let result {
+                Text(result)
+                    .monospacedDigit()
+                    .padding(.horizontal, 2)
+                    .foregroundStyle(.tertiary)
+                    .background(.background)
+                    .clipShape(.rect(cornerRadius: 2))
+            }
+            
+            if !self.text.isEmpty {
+                Button(.init("Action.clear.label", defaultValue: "Clear"), systemImage: "xmark") {
                     self.text = ""
                 }
                 .symbolVariant(.circle.fill)
                 .buttonStyle(.borderless)
                 .labelStyle(.iconOnly)
             }
-            .controlSize(.small)
-            .padding(5)
         }
+        .controlSize(.small)
+        .padding(5)
     }
 }
 
@@ -249,19 +260,19 @@ private struct HistoryMenu: View {
     
     var defaultKey: DefaultKey<[String]>
     
-    var label: String
+    var titleResource: LocalizedStringResource
     var systemImage: String
-    var clearLabel: String
+    var clearTitleResource: LocalizedStringResource
     
     @Binding var value: String
     
     
-    init(_ label: String, defaultKey: DefaultKey<[String]>, systemImage: String, clearLabel: String, value: Binding<String>) {
+    init(_ titleResource: LocalizedStringResource, defaultKey: DefaultKey<[String]>, systemImage: String, clearLabel clearTitleResource: LocalizedStringResource, value: Binding<String>) {
         
         self.defaultKey = defaultKey
-        self.label = label
+        self.titleResource = titleResource
         self.systemImage = systemImage
-        self.clearLabel = clearLabel
+        self.clearTitleResource = clearTitleResource
         self._value = value
     }
     
@@ -272,7 +283,7 @@ private struct HistoryMenu: View {
             let histories = UserDefaults.standard[self.defaultKey]
             
             if !histories.isEmpty {
-                Section(self.label) {
+                Section(self.titleResource) {
                     ForEach(histories, id: \.self) { string in
                         let title = (string.count <= 64) ? string : (String(string.prefix(64)) + "…")
                         
@@ -282,11 +293,11 @@ private struct HistoryMenu: View {
                     }
                 }
             }
-            Button(self.clearLabel, systemImage: "trash") {
+            Button(self.clearTitleResource, systemImage: "trash") {
                 UserDefaults.standard.removeObject(forKey: self.defaultKey.rawValue)
             }.disabled(histories.isEmpty)
         } label: {
-            Label(self.label, systemImage: self.systemImage)
+            Label(self.titleResource, systemImage: self.systemImage)
                 .labelStyle(.iconOnly)
         }
         .buttonStyle(.borderless)
@@ -303,7 +314,7 @@ private struct FindTextField: NSViewRepresentable {
     typealias TextView = RegexTextView
     
     
-    var prompt: String
+    var prompt: LocalizedStringResource
     @Binding var text: String
     @MainActor var action: (() -> Void)?
     @MainActor var onTextChange: ((String) -> Void)?
@@ -315,7 +326,7 @@ private struct FindTextField: NSViewRepresentable {
     @Environment(\.layoutDirection) private var layoutDirection
     
     
-    init(_ prompt: String, text: Binding<String>, mode: RegexParseMode, isRegularExpression: Bool, trailingInset: Double, action: (@MainActor () -> Void)? = nil) {
+    init(_ prompt: LocalizedStringResource, text: Binding<String>, mode: RegexParseMode, isRegularExpression: Bool, trailingInset: Double, action: (@MainActor () -> Void)? = nil) {
         
         self.prompt = prompt
         self._text = text
@@ -331,15 +342,16 @@ private struct FindTextField: NSViewRepresentable {
         let textView = FindPanelTextView()
         textView.allowsUndo = true
         textView.delegate = context.coordinator
-        textView.setValue(self.prompt, forKey: "placeholderString")  // private property in NSTextView
+        textView.setValue(String(localized: self.prompt), forKey: "placeholderString")  // private property in NSTextView
+        textView.setAccessibilityLabel(String(localized: self.prompt))
         textView.action = self.action
         
         let scrollView = SynchronizedScrollView()
         scrollView.contentView = FindPanelTextClipView()
         scrollView.documentView = textView
         scrollView.allowsMagnification = true
-        scrollView.borderType = isLiquidGlass ? .bezelBorder : .lineBorder
         scrollView.focusRingType = .exterior
+        scrollView.focusRingRadius = 6
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = true
         scrollView.verticalScroller?.controlSize = .small

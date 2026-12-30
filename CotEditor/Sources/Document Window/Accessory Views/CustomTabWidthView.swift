@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2018-2025 1024jp
+//  © 2018-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -27,15 +27,7 @@ import SwiftUI
 
 struct CustomTabWidthView: View {
     
-    private enum Focus {
-        
-        case field
-    }
-    
-    
-    var dismiss: () -> Void = { }
-    
-    @FocusState private var focus: Focus?
+    @Environment(\.dismiss) private var dismiss
     
     @State private var value: Int
     private var defaultWidth: Int
@@ -60,27 +52,15 @@ struct CustomTabWidthView: View {
     var body: some View {
         
         VStack {
-            LabeledContent(String(localized: "Tab width:", table: "CustomTabWidth")) {
+            LabeledContent(.init("Tab width:", table: "CustomTabWidth", comment: "Tab refers to indentation")) {
                 StepperNumberField(value: $value, default: self.defaultWidth, in: 1...99)
-                    .focused($focus, equals: .field)
                     .onSubmit(self.submit)
             }
             
-            HStack {
-                Spacer(minLength: 0)
-                SubmitButtonGroup {
-                    self.submit()
-                } cancelAction: {
-                    self.dismiss()
-                }
-            }
-            .padding(.top, 8)
-        }
-        .onAppear {
-            self.focus = .field
+            SubmitButtonGroup(action: self.submit)
+                .padding(.top)
         }
         .fixedSize()
-        .scenePadding()
     }
     
     
@@ -99,4 +79,5 @@ struct CustomTabWidthView: View {
 
 #Preview {
     CustomTabWidthView(tabWidth: 4) { _ in }
+        .scenePadding()
 }

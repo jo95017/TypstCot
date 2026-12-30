@@ -78,13 +78,13 @@ private enum OSAUnicodeNormalizationType: String {
     
     // MARK: Private Properties
     
-    private weak let document: Document?  // weak to avoid cycle retain
+    private weak let document: TextDocument?  // weak to avoid cycle retain
     private let documentSpecifier: NSScriptObjectSpecifier
     
     
     // MARK: Lifecycle
     
-    required init(document: Document) {
+    required init(document: TextDocument) {
         
         self.document = document
         self.documentSpecifier = document.objectSpecifier
@@ -110,7 +110,9 @@ private enum OSAUnicodeNormalizationType: String {
             let textStorage = NSTextStorage(string: string)
             if self.isEditable {
                 textStorage.observeDirectEditing { [weak textView] editedString in
-                    textView?.insert(string: editedString, at: .replaceSelection)
+                    guard let textView else { return }
+                    let selectedRange = NSRange(location: textView.selectedRange.location, length: editedString.length)
+                    textView.replace(with: editedString, range: textView.selectedRange, selectedRange: selectedRange)
                 }
             }
             
@@ -121,10 +123,12 @@ private enum OSAUnicodeNormalizationType: String {
             guard
                 self.isEditable,
                 let newValue,
-                let string = String(anyString: newValue)
+                let string = String(anyString: newValue),
+                let textView
             else { return }
             
-            self.textView?.insert(string: string, at: .replaceSelection)
+            let selectedRange = NSRange(location: textView.selectedRange.location, length: string.length)
+            textView.replace(with: string, range: textView.selectedRange, selectedRange: selectedRange)
         }
     }
     
@@ -167,7 +171,7 @@ private enum OSAUnicodeNormalizationType: String {
             let string = textView.string
             
             let start = string.lineNumber(at: selectedRange.lowerBound)
-            let end = string.lineNumber(at: selectedRange.upperBound)
+            let end = string.lineNumber(at: max(selectedRange.upperBound - 1, selectedRange.lowerBound))
             
             return [start, end - start + 1]
         }

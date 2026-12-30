@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2021-2025 1024jp
+//  © 2021-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -57,17 +57,17 @@ struct CharacterCountOptionsView: View {
     
     var body: some View {
         
-        Grid(alignment: .leadingFirstTextBaseline, verticalSpacing: isLiquidGlass ? 18 : 14) {
+        Grid(alignment: .leadingFirstTextBaseline, verticalSpacing: 18) {
             GridRow {
-                Text("Whitespace:", tableName: "AdvancedCharacterCount", comment: "label")
+                Text("Whitespace:", tableName: "AdvancedCharacterCount")
                     .gridColumnAlignment(.trailing)
                 
-                VStack(alignment: .leading, spacing: isLiquidGlass ? nil : 6) {
-                    Toggle(String(localized: "Ignore line endings", table: "AdvancedCharacterCount", comment: "setting option"),
+                VStack(alignment: .leading) {
+                    Toggle(.init("Ignore line endings", table: "AdvancedCharacterCount", comment: "verb; checkbox"),
                            isOn: $ignoresNewlines)
-                    Toggle(String(localized: "Ignore whitespace", table: "AdvancedCharacterCount", comment: "setting option"),
+                    Toggle(.init("Ignore whitespace", table: "AdvancedCharacterCount", comment: "verb; checkbox"),
                            isOn: $ignoresWhitespaces)
-                    Toggle(String(localized: "Treat consecutive whitespace as one space", table: "AdvancedCharacterCount", comment: "setting option"),
+                    Toggle(.init("Treat consecutive whitespace as one space", table: "AdvancedCharacterCount", comment: "verb; checkbox"),
                            isOn: $treatsConsecutiveWhitespaceAsSingle)
                     .disabled(self.ignoresNewlines && self.ignoresWhitespaces)
                 }
@@ -76,7 +76,7 @@ struct CharacterCountOptionsView: View {
             .accessibilityElement(children: .contain)
             
             GridRow {
-                Text("Unit:", tableName: "AdvancedCharacterCount", comment: "label")
+                Text("Unit:", tableName: "AdvancedCharacterCount")
                     .accessibilityLabeledPair(role: .label, id: "unit", in: self.accessibility)
                 
                 VStack(alignment: .leading) {
@@ -87,8 +87,7 @@ struct CharacterCountOptionsView: View {
                     } label: {
                         EmptyView()
                     }
-                    .fixedSize()
-                    .labelsHidden()
+                    .labelsVisibility(.hidden)
                     .accessibilityLabeledPair(role: .content, id: "unit", in: self.accessibility)
                     
                     Text(self.unit.description)
@@ -98,8 +97,8 @@ struct CharacterCountOptionsView: View {
                         .frame(width: max(300, self.contentWidth ?? 0), alignment: .leading)
                     
                     if self.unit == .byte {
-                        Picker(String(localized: "Encoding:", table: "AdvancedCharacterCount", comment: "label"), selection: $encoding) {
-                            ForEach(Array(String.sortedAvailableStringEncodings.enumerated()), id: \.offset) { _, encoding in
+                        Picker(.init("Encoding:", table: "AdvancedCharacterCount"), selection: $encoding) {
+                            ForEach(String.sortedAvailableStringEncodings.enumerated(), id: \.offset) { _, encoding in
                                 if let encoding {
                                     Text(String.localizedName(of: encoding))
                                         .tag(Int(encoding.rawValue))
@@ -108,14 +107,13 @@ struct CharacterCountOptionsView: View {
                                 }
                             }
                         }
-                        .fixedSize()
                         .onGeometryChange(for: CGFloat.self, of: \.size.width) { self.contentWidth = $0 }
                     }
                     
                     if self.unit != .graphemeCluster {
                         HStack(alignment: .firstTextBaseline) {
-                            Toggle(String(localized: "Normalization:", table: "AdvancedCharacterCount", comment: "label"), isOn: $normalizes)
-                            Picker(String(localized: "Normalization:", table: "AdvancedCharacterCount", comment: "label"), selection: $normalizationForm) {
+                            Toggle(.init("Normalization:", table: "AdvancedCharacterCount"), isOn: $normalizes)
+                            Picker(.init("Normalization:", table: "AdvancedCharacterCount"), selection: $normalizationForm) {
                                 Section {
                                     ForEach(UnicodeNormalizationForm.standardForms, id: \.self) { form in
                                         Text(form.localizedName)
@@ -129,7 +127,7 @@ struct CharacterCountOptionsView: View {
                                     }
                                 }
                             }
-                            .labelsHidden()
+                            .labelsVisibility(.hidden)
                             .disabled(!self.normalizes)
                         }
                         .fixedSize()
@@ -146,56 +144,56 @@ struct CharacterCountOptionsView: View {
 
 private extension CharacterCountOptions.CharacterUnit {
     
-    var label: String {
+    var label: LocalizedStringResource {
         
         switch self {
             case .graphemeCluster:
-                String(localized: "CharacterUnit.graphemeCluster.label",
-                       defaultValue: "Grapheme cluster",
-                       table: "AdvancedCharacterCount",
-                       comment: "count unit (technical term defined in Unicode)")
+                .init("CharacterUnit.graphemeCluster.label",
+                      defaultValue: "Grapheme cluster",
+                      table: "AdvancedCharacterCount",
+                      comment: "count unit (technical term defined in Unicode)")
             case .unicodeScalar:
-                String(localized: "CharacterUnit.unicodeScalar.label",
-                       defaultValue: "Unicode scalar",
-                       table: "AdvancedCharacterCount",
-                       comment: "count unit")
+                .init("CharacterUnit.unicodeScalar.label",
+                      defaultValue: "Unicode scalar",
+                      table: "AdvancedCharacterCount",
+                      comment: "count unit")
             case .utf16:
-                String(localized: "CharacterUnit.utf16.label",
-                       defaultValue: "UTF-16",
-                       table: "AdvancedCharacterCount",
-                       comment: "count unit")
+                .init("CharacterUnit.utf16.label",
+                      defaultValue: "UTF-16",
+                      table: "AdvancedCharacterCount",
+                      comment: "count unit")
             case .byte:
-                String(localized: "CharacterUnit.byte.label",
-                       defaultValue: "Byte",
-                       table: "AdvancedCharacterCount",
-                       comment: "count unit")
+                .init("CharacterUnit.byte.label",
+                      defaultValue: "Byte",
+                      table: "AdvancedCharacterCount",
+                      comment: "count unit")
         }
     }
     
     
-    var description: String {
+    var description: LocalizedStringResource {
         
         switch self {
             case .graphemeCluster:
-                String(localized: "CharacterUnit.graphemeCluster.description",
-                       defaultValue: "Count in the intuitive way defined in Unicode. A character consisting of multiple Unicode code points, such as emojis, is counted as one character.",
-                       table: "AdvancedCharacterCount",
-                       comment: "description for grapheme cluster")
+                .init("CharacterUnit.graphemeCluster.description",
+                      defaultValue: "Count in the intuitive way defined in Unicode. A character consisting of multiple Unicode code points, such as emojis, is counted as one character.",
+                      table: "AdvancedCharacterCount",
+                      comment: "description for grapheme cluster")
             case .unicodeScalar:
-                String(localized: "CharacterUnit.unicodeScalar.description",
-                       defaultValue: "Count Unicode code points. Same as counting UTF-32.",
-                       table: "AdvancedCharacterCount",
-                       comment: "description for unicode scalar")
+                .init("CharacterUnit.unicodeScalar.description",
+                      defaultValue: "Count Unicode code points. Same as counting UTF-32.",
+                      table: "AdvancedCharacterCount",
+                      comment: "description for unicode scalar")
             case .utf16:
-                String(localized: "CharacterUnit.utf16.description",
-                       defaultValue: "Count Unicode code points but a surrogate pair as two characters.",
-                       table: "AdvancedCharacterCount",
-                       comment: "description for UTF-16")
+                .init("CharacterUnit.utf16.description",
+                      defaultValue: "Count Unicode code points but a surrogate pair as two characters.",
+                      table: "AdvancedCharacterCount",
+                      comment: "description for UTF-16")
             case .byte:
-                String(localized: "CharacterUnit.byte.description",
-                       defaultValue: "Count bytes of the text encoded with the specified encoding.",
-                       table: "AdvancedCharacterCount",
-                       comment: "description for byte")
+                .init("CharacterUnit.byte.description",
+                      defaultValue: "Count bytes of the text encoded with the specified encoding.",
+                      table: "AdvancedCharacterCount",
+                      comment: "description for byte")
         }
     }
 }

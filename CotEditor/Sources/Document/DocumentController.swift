@@ -29,6 +29,7 @@ import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 import Defaults
+import RMate
 import StringUtils
 import URLUtils
 
@@ -38,20 +39,20 @@ protocol AdditionalDocumentPreparing: NSDocument {
 }
 
 
-final class DocumentController: NSDocumentController {
+@Observable final class DocumentController: NSDocumentController {
     
     // MARK: Public Properties
     
-    @Published private(set) var currentSyntaxName: String?
+    private(set) var currentSyntaxName: String?
     
     
     // MARK: Private Properties
     
-    private var deferredDocuments: [Document]?  // non-nil while replacing a transient document
+    private var deferredDocuments: [TextDocument]?  // non-nil while replacing a transient document
     
     private var mainWindowObserver: AnyCancellable?
     private var fileDocumentObserver: AnyCancellable?
-    private var syntaxObserver: AnyCancellable?
+    private var syntaxObserver: Task<Void, Never>?
     
     
     // MARK: Lifecycle
@@ -75,11 +76,12 @@ final class DocumentController: NSDocumentController {
                 
                 self.fileDocumentObserver = windowController.publisher(for: \.fileDocument, options: .initial)
                     .debounce(for: .seconds(0.1), scheduler: RunLoop.main)
-                    .sink { [unowned self] in self.observeSyntax(of: $0 as? Document) }
+                    .sink { [unowned self] in self.observeSyntax(of: $0 as? TextDocument) }
             }
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
@@ -101,7 +103,7 @@ final class DocumentController: NSDocumentController {
         }
         
         // obtain transient document if exists
-        let transientDocument: Document?
+        let transientDocument: TextDocument?
         if let document = self.transientDocument,
            document.windowForSheet?.attachedSheet == nil
         {
@@ -136,7 +138,7 @@ final class DocumentController: NSDocumentController {
             throw error
         }
         
-        if let document = document as? Document {
+        if let document = document as? TextDocument {
             if let transientDocument {
                 // check the transient document is still intact
                 // -> The user may have edited the transient document while the file was being loaded.
@@ -162,7 +164,7 @@ final class DocumentController: NSDocumentController {
             }
             
         } else {
-            assertionFailure("The opened document should be Document.")
+            assertionFailure("The opened document should be a TextDocument.")
             
             transientDocument?.isTransient = true
             self.displayDeferredDocuments()
@@ -180,7 +182,7 @@ final class DocumentController: NSDocumentController {
         
         let document = try super.openUntitledDocumentAndDisplay(displayDocument)
         
-        if let document = document as? Document {
+        if let document = document as? TextDocument {
             // set default syntax
             document.setSyntax(name: UserDefaults.standard[.syntax])
             
@@ -207,11 +209,27 @@ final class DocumentController: NSDocumentController {
             }
         }
         
-        let document = try super.makeDocument(withContentsOf: url, ofType: typeName)
+        let document: NSDocument = if RemoteEditingController.fileStore.isBackingFile(url) {
+            try RemoteDocument(contentsOf: url, ofType: typeName)
+        } else {
+            try super.makeDocument(withContentsOf: url, ofType: typeName)
+        }
         
         (document as? any AdditionalDocumentPreparing)?.didMakeDocumentForExistingFile(url: url)
         
         return document
+    }
+    
+    
+    override func makeDocument(for url: URL?, withContentsOf contentsURL: URL, ofType typeName: String) throws -> NSDocument {
+        
+        // [caution] This method may be called from a background thread during restoration.
+        
+        if let url, RemoteEditingController.fileStore.isBackingFile(url) {
+            return try RemoteDocument(restoring: url, withContentsOf: contentsURL, ofType: typeName)
+        }
+        
+        return try super.makeDocument(for: url, withContentsOf: contentsURL, ofType: typeName)
     }
     
     
@@ -228,7 +246,7 @@ final class DocumentController: NSDocumentController {
     override func beginOpenPanel(_ openPanel: NSOpenPanel, forTypes inTypes: [String]?) async -> Int {
         
         let model = OpenPanelModel(fileEncodings: EncodingManager.shared.fileEncodings)
-        let accessory = OpenPanelAccessory(model: model, openPanel: openPanel)
+        let accessory = OpenPanelAccessory(model: model, openPanel: openPanel).padding()
         let accessoryView = NSHostingView(rootView: accessory)
         accessoryView.sizingOptions = .intrinsicContentSize
         
@@ -272,6 +290,14 @@ final class DocumentController: NSDocumentController {
     }
     
     
+    override func noteNewRecentDocumentURL(_ url: URL) {
+        
+        guard !RemoteEditingController.fileStore.isBackingFile(url) else { return }
+        
+        super.noteNewRecentDocumentURL(url)
+    }
+    
+    
     override func noteNewRecentDocument(_ document: NSDocument) {
         
         guard !(document is PreviewDocument) else { return }
@@ -284,7 +310,7 @@ final class DocumentController: NSDocumentController {
         
         switch item.action {
             case #selector(newDocumentAsTab):
-                return self.currentDocument is Document
+                return self.currentDocument is TextDocument
             default:
                 break
         }
@@ -295,14 +321,14 @@ final class DocumentController: NSDocumentController {
     
     // MARK: Public Methods
     
-    /// The current `Document`.
-    var currentPlainTextDocument: Document? {
+    /// The current `TextDocument`.
+    var currentPlainTextDocument: TextDocument? {
         
         switch self.currentDocument {
-            case let document as Document:
+            case let document as TextDocument:
                 document
             case let document as DirectoryDocument:
-                document.currentDocument as? Document
+                document.currentDocument as? TextDocument
             default:
                 nil
         }
@@ -314,16 +340,15 @@ final class DocumentController: NSDocumentController {
     /// - Parameters:
     ///   - content: The text to fill in the created document.
     ///   - title: The document title to display in the window, or `nil` to leave it as untitled.
-    ///   - displayDocument: `true` if the user interface for the document should be shown, otherwise `false`.
-    /// - Returns: Returns the new Document object.
-    @discardableResult func openUntitledDocument(content: String, title: String? = nil, display displayDocument: Bool) throws -> Document {
+    /// - Returns: Returns the new TextDocument object.
+    @discardableResult func openUntitledDocument(content: String, title: String? = nil) throws -> TextDocument {
         
-        let document: Document = if let transientDocument,
-                                    transientDocument.windowForSheet?.attachedSheet == nil
+        let document: TextDocument = if let transientDocument,
+                                        transientDocument.windowForSheet?.attachedSheet == nil
         {
             transientDocument
         } else {
-            try self.openUntitledDocumentAndDisplay(false) as! Document
+            try self.openUntitledDocumentAndDisplay(false) as! TextDocument
         }
         
         if !content.isEmpty {
@@ -335,10 +360,8 @@ final class DocumentController: NSDocumentController {
             document.displayName = title
         }
         
-        if displayDocument {
-            document.makeWindowControllers()
-            document.showWindows()
-        }
+        document.makeWindowControllers()
+        document.showWindows()
         
         if title != nil {
             document.windowControllers
@@ -346,6 +369,30 @@ final class DocumentController: NSDocumentController {
         }
         
         return document
+    }
+    
+    
+    /// Adds a document created outside the standard opening flow and displays it, replacing the transient document if available.
+    ///
+    /// - Parameter document: The document to add and display.
+    func addDocumentAndDisplay(_ document: TextDocument) {
+        
+        // obtain the transient document before adding because adding clears the transient status
+        let transientDocument: TextDocument? = if let transientDocument = self.transientDocument,
+                                                  transientDocument.windowForSheet?.attachedSheet == nil
+        {
+            transientDocument
+        } else {
+            nil
+        }
+        
+        self.addDocument(document)
+        
+        if let transientDocument {
+            self.replaceTransientDocument(transientDocument, with: document)
+        }
+        document.makeWindowControllers()
+        document.showWindows()
     }
     
     
@@ -387,11 +434,11 @@ final class DocumentController: NSDocumentController {
     // MARK: Private Methods
     
     /// Transient document to be replaced or `nil`.
-    private var transientDocument: Document? {
+    private var transientDocument: TextDocument? {
         
         guard
             self.documents.count == 1,
-            let document = self.documents.first as? Document,
+            let document = self.documents.first as? TextDocument,
             document.isTransient,
             document.textStorage.length == 0
         else { return nil }
@@ -405,7 +452,7 @@ final class DocumentController: NSDocumentController {
     /// - Parameters:
     ///   - transientDocument: The transient document to be replaced.
     ///   - document: The new document to replace.
-    private func replaceTransientDocument(_ transientDocument: Document, with document: Document) {
+    private func replaceTransientDocument(_ transientDocument: TextDocument, with document: TextDocument) {
         
         for controller in transientDocument.windowControllers {
             document.addWindowController(controller)
@@ -421,11 +468,16 @@ final class DocumentController: NSDocumentController {
     /// Observes the given document's syntax as the current syntax.
     ///
     /// - Parameter document: The document to observe.
-    private func observeSyntax(of document: Document?) {
+    private func observeSyntax(of document: TextDocument?) {
+        
+        self.syntaxObserver?.cancel()
         
         if let document {
-            self.syntaxObserver = document.$syntaxName
-                .sink { [unowned self] in self.currentSyntaxName = $0 }
+            self.syntaxObserver = Task { [weak self, document] in
+                for await syntaxName in Observations({ document.syntaxName }) {
+                    self?.currentSyntaxName = syntaxName
+                }
+            }
         } else {
             self.syntaxObserver = nil
             self.currentSyntaxName = nil
@@ -550,7 +602,7 @@ private struct DocumentOpeningError: LocalizedError, RecoverableError {
     
     var recoveryOptions: [String] {
         
-        [String(localized: "DocumentOpeningError.recoveryOption.open", defaultValue: "Open", comment: "button label"),
+        [String(localized: "DocumentOpeningError.recoveryOption.open", defaultValue: "Open", comment: "verb; button"),
          String(localized: .cancel)]
     }
     

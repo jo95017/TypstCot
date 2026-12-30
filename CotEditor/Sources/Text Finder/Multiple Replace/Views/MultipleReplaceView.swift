@@ -64,7 +64,7 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
     
     private var definition = MultipleReplace()
     private lazy var updateNotificationDebouncer = Debouncer(delay: .seconds(1)) { [weak self] in self?.notifyUpdate() }
-    private var settingUpdateObserver: (any NSObjectProtocol)?
+    private var settingUpdateObserver: NotificationCenter.ObservationToken?
     
     @objc private dynamic var hasInvalidSetting = false
     @objc private dynamic var resultMessage: String?
@@ -83,16 +83,10 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
     }
     
     
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
-    }
-    
-    
-    isolated deinit {
-        if let settingUpdateObserver {
-            NotificationCenter.default.removeObserver(settingUpdateObserver)
-        }
     }
     
     
@@ -106,15 +100,16 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
         self.tableView?.registerForDraggedTypes([.row])
         self.tableView?.setDraggingSourceOperationMask([.delete], forLocal: false)
         
+        // set accessibility label to blank or abbreviated columns
+        for column in self.tableView?.tableColumns ?? [] where column.headerToolTip != nil {
+            column.headerCell.setAccessibilityLabel(column.headerToolTip)
+        }
+        
         self.addRemoveButton?.setToolTip(String(localized: "Action.add.tooltip", defaultValue: "Add new item"), forSegment: 0)
         self.addRemoveButton?.setToolTip(String(localized: "Action.delete.tooltip", defaultValue: "Delete selected items"), forSegment: 1)
         
-        self.settingUpdateObserver = NotificationCenter.default.addObserver(forName: .didUpdateSettingNotification, object: ReplacementManager.shared, queue: nil) { [weak self] notification in
-            guard let change = notification.userInfo?["change"] as? SettingChange else { return }
-            
-            MainActor.assumeIsolated {
-                self?.didUpdateSetting(change)
-            }
+        self.settingUpdateObserver = NotificationCenter.default.addObserver(of: ReplacementManager.shared, for: DidManagerUpdateSettingMessage.self) { [weak self] message in
+            self?.didUpdateSetting(message.change)
         }
     }
     
@@ -217,6 +212,7 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
             self.tableView?.reloadData()  // update regex highlight for replacement string
             self.updateNotificationDebouncer.schedule()
         }
+        .scenePadding()
         let viewController = NSHostingController(rootView: view)
         
         self.present(viewController, asPopoverRelativeTo: sender.bounds, of: sender, preferredEdge: .maxX, behavior: .transient)
@@ -361,7 +357,7 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
                 target.removeReplacements(at: rowIndexes)
             }
             if !undoManager.isUndoing {
-                undoManager.setActionName(String(localized: "Insert Rule", table: "MultipleReplace", comment: "action name"))
+                undoManager.setActionName(String(localized: "Insert Rule", table: "MultipleReplace", comment: "verb; undo action name"))
             }
         }
         
@@ -389,7 +385,7 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
                 target.insertReplacements(replacements, at: rowIndexes)
             }
             if !undoManager.isUndoing {
-                undoManager.setActionName(String(localized: "Delete Rules", table: "MultipleReplace", comment: "action name"))
+                undoManager.setActionName(String(localized: "Delete Rules", table: "MultipleReplace", comment: "verb; undo action name"))
             }
         }
         
@@ -421,7 +417,7 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
                 target.updateReplacements(replacements, at: rowIndexes)
             }
             if !undoManager.isUndoing {
-                undoManager.setActionName(String(localized: "Edit Rule", table: "MultipleReplace", comment: "action name"))
+                undoManager.setActionName(String(localized: "Edit Rule", table: "MultipleReplace", comment: "verb; undo action name"))
             }
         }
         
@@ -456,7 +452,7 @@ final class MultipleReplaceViewController: NSViewController, NSUserInterfaceVali
                 target.moveReplacements(from: destinationRows, to: sourceRows)
             }
             if !undoManager.isUndoing {
-                undoManager.setActionName(String(localized: "Move Rules", table: "MultipleReplace", comment: "action name"))
+                undoManager.setActionName(String(localized: "Move Rules", table: "MultipleReplace", comment: "verb; undo action name"))
             }
         }
         
@@ -544,7 +540,7 @@ extension MultipleReplaceViewController: NSTableViewDelegate {
         if identifier == .findString, let imageView = cellView.imageView {
             let errorMessage: String? = {
                 do throws(TextFind.Error) {
-                    try replacement.validate(regexOptions: self.definition.settings.regexOptions)
+                    try replacement.validate(settings: self.definition.settings)
                 } catch {
                     guard let suggestion = error.recoverySuggestion else { return error.localizedDescription }
                     
@@ -640,7 +636,7 @@ extension MultipleReplaceViewController: NSTableViewDataSource {
     
     
     /// Sets items per row to drag.
-    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> any NSPasteboardWriting? {
         
         NSPasteboardItem(pasteboardPropertyList: row, ofType: .row)
     }
@@ -669,7 +665,7 @@ extension MultipleReplaceViewController: NSTableViewDataSource {
         // obtain original rows from pasteboard
         guard let sourceRows = info.draggingPasteboard.rows else { return false }
         
-        let destinationRow = row - sourceRows.count(in: 0...row)  // real insertion point after removing items to move
+        let destinationRow = row - sourceRows.count(in: 0..<row)  // real insertion point after removing items to move
         let destinationRows = IndexSet(destinationRow..<(destinationRow + sourceRows.count))
         
         self.moveReplacements(from: sourceRows, to: destinationRows)
@@ -699,7 +695,7 @@ private extension NSViewController {
     /// Safely ends the current editing.
     final func endEditing() {
         
-        self.viewIfLoaded?.window?.makeFirstResponderDiscardingMarkedText(nil)
+        self.viewIfLoaded?.window?.discardMarkedTextIfNeeded()
     }
 }
 

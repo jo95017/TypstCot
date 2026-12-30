@@ -51,6 +51,7 @@ struct StatusBar: View {
     
     @State var model: Model
     
+    @AppStorage(.prefersOpaqueBarBackground) private var prefersOpaqueBarBackground
     @AppStorage(.showStatusBar) private var showsStatusBar
     @AppStorage(.donationBadgeType) private var badgeType
     
@@ -59,13 +60,29 @@ struct StatusBar: View {
     
     var body: some View {
         
+        if #available(macOS 27, *) {
+            self.contentView
+        } else {
+            VStack(spacing: 0) {
+                Divider()
+                self.contentView
+            }
+        }
+    }
+    
+    
+    @ContentBuilder private var contentView: some View {
+        
         HStack {
             if self.hasDonated, self.badgeType != .invisible {
                 CoffeeBadge(type: self.badgeType)
             }
             
-            if let document = self.model.document as? Document {
-                NotEditableBadge(document: document)
+            if let document = self.model.document as? TextDocument {
+                if !document.isEditable {
+                    NotEditableBadge()
+                        .transition(.opacity.animation(.linear))
+                }
                 EditorCountView(result: document.counter.result)
                     .layoutPriority(-1)
             }
@@ -74,13 +91,11 @@ struct StatusBar: View {
             
             if let document = self.model.document {
                 FileSizeView(size: document.fileAttributes?.size)
-            }
-            
-            if let document = self.model.document as? Document {
-                DocumentStatusBar(document: document)
-            } else {
-                // for spacer in case only file size is displayed
-                Color.clear.frame(width: 0)
+                    .padding(.trailing, (document is TextDocument) ? 0 : 8)
+                
+                if let document = document as? TextDocument {
+                    DocumentStatusBar(document: document)
+                }
             }
         }
         .onAppear {
@@ -105,24 +120,26 @@ struct StatusBar: View {
                 .contains { [.subscribed, .inGracePeriod].contains($0) } == true
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Status Bar", table: "Document", comment: "accessibility label"))
+        .accessibilityLabel(.init("Status Bar", table: "Document", comment: "accessibility label"))
         .buttonStyle(.borderless)
         .controlSize(.small)
         .lineLimit(1)
-        .padding(.leading)
-        .padding(.trailing, (ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27) ? 4 : 0)
-        .modifier { content in
-            if #available(macOS 26, *) {
-                content
-                    .frame(height: 16)
-                    .padding(.vertical, 8)
-                    .containerCornerOffset(.horizontal, sizeToFit: true)
+        .modifier { container in
+            if #available(macOS 27, *) {
+                container
+                    .frame(height: 13)
             } else {
-                content
-                    .frame(height: 23)
+                container
+                    .frame(height: 18)
+                    .padding(.vertical, 7)
+                    .padding(.leading)
+                    .containerCornerOffset(.horizontal, sizeToFit: true)
             }
         }
-        .background(.windowBackground)
+        .background(.windowBackground.opacity(self.prefersOpaqueBarBackground ? 1 : 0))
+        .animation(.default, value: self.prefersOpaqueBarBackground)
+        .animation(.default, value: self.hasDonated)
+        .animation(.default, value: self.badgeType)
     }
 }
 
@@ -150,7 +167,7 @@ private extension StatusBar.Model {
         let publishers = editorDefaultKeys.map { UserDefaults.standard.publisher(for: $0) }
         self.defaultsObserver = Publishers.MergeMany(publishers)
             .map { _ in UserDefaults.standard.statusBarEditorInfo }
-            .sink { [weak self] in (self?.document as? Document)?.counter.statusBarRequirements = $0 }
+            .sink { [weak self] in (self?.document as? TextDocument)?.counter.statusBarRequirements = $0 }
     }
     
     
@@ -160,7 +177,7 @@ private extension StatusBar.Model {
         self.isActive = false
         
         self.defaultsObserver = nil
-        (self.document as? Document)?.counter.statusBarRequirements = []
+        (self.document as? TextDocument)?.counter.statusBarRequirements = []
     }
     
     
@@ -169,9 +186,9 @@ private extension StatusBar.Model {
     /// - Parameter document: The document to observe.
     private func invalidateObservation(document: DataDocument?) {
         
-        (self.document as? Document)?.counter.statusBarRequirements = []
+        (self.document as? TextDocument)?.counter.statusBarRequirements = []
         
-        if let document = document as? Document, self.isActive {
+        if let document = document as? TextDocument, self.isActive {
             document.counter.statusBarRequirements = UserDefaults.standard.statusBarEditorInfo
         }
     }
@@ -192,34 +209,23 @@ private struct CoffeeBadge: View {
             .fontWeight(.semibold)
             .labelStyle(.iconOnly)
             .fixedSize()
-            .padding(.trailing, 8)
             .popover(isPresented: $isMessagePresented) {
                 Text("Thank you for your kind support!", tableName: "Document", comment: "message for users who made a donation")
                     .padding(.vertical, 8)
                     .padding(.horizontal)
             }
+            .padding(.trailing, 8)
     }
 }
 
 
 private struct NotEditableBadge: View {
     
-    var document: Document
-    
-    @State private var isEditable: Bool = true
-    
-    
     var body: some View {
         
-        HStack {
-            if self.isEditable == false {
-                Label(String(localized: "Not editable", table: "Document"), systemImage: "pencil.slash")
-                    .help(String(localized: "The document is not editable.", table: "Document", comment: "tooltip"))
-                    .labelStyle(.iconOnly)
-            }
-        }
-        .onReceive(self.document.$isEditable) { self.isEditable = $0 }
-        .animation(.default.speed(1.5), value: self.isEditable)
+        Label(.init("Not editable", table: "Document"), systemImage: "pencil.slash")
+            .help(.init("The document is not editable.", table: "Document", comment: "tooltip"))
+            .labelStyle(.iconOnly)
     }
 }
 
@@ -231,11 +237,11 @@ private struct FileSizeView: View {
     
     var body: some View {
         
-        LabeledContent(String(localized: "File size", table: "Document"),
+        LabeledContent(.init("File size", table: "Document"),
                        optional: self.size?.formatted(.byteCount(style: .file, spellsOutZero: false)))
         .monospacedDigit()
-        .labelsHidden()
-        .help(String(localized: "File size", table: "Document", comment: "tooltip"))
+        .labelsVisibility(.hidden)
+        .help(.init("File size", table: "Document", comment: "tooltip"))
         .fixedSize()
     }
 }
@@ -243,18 +249,16 @@ private struct FileSizeView: View {
 
 private struct DocumentStatusBar: View {
     
-    private var document: Document
+    private var document: TextDocument
     
-    @State private var isEditable: Bool
     @State private var lineEnding: LineEnding
     @State private var fileEncoding: FileEncoding
     @State private var encodingManager: EncodingManager = .shared
     
     
-    init(document: Document) {
+    init(document: TextDocument) {
         
         self.document = document
-        self.isEditable = document.isEditable
         self.lineEnding = document.lineEnding
         self.fileEncoding = document.fileEncoding
     }
@@ -264,15 +268,14 @@ private struct DocumentStatusBar: View {
         
         HStack(spacing: 4) {
             Divider()
-                .padding(.vertical, isLiquidGlass ? 0 : 4)
             
-            Picker(String(localized: "Text Encoding", table: "Document"), selection: $fileEncoding) {
-                Section(String(localized: "Text Encoding", table: "Document")) {
+            Picker(.init("Text Encoding", table: "Document"), selection: $fileEncoding) {
+                Section(.init("Text Encoding", table: "Document")) {
                     if !self.encodingManager.fileEncodings.contains(self.fileEncoding) {
                         Text(self.fileEncoding.localizedName).tag(self.fileEncoding)
                         Divider()
                     }
-                    ForEach(Array(self.encodingManager.fileEncodings.enumerated()), id: \.offset) { _, fileEncoding in
+                    ForEach(self.encodingManager.fileEncodings.enumerated(), id: \.offset) { _, fileEncoding in
                         if let fileEncoding {
                             Text(fileEncoding.localizedName).tag(fileEncoding)
                         } else {
@@ -282,25 +285,26 @@ private struct DocumentStatusBar: View {
                 }
             }
             .onChange(of: self.fileEncoding) { _, newValue in
-                self.document.askChangingEncoding(to: newValue)
+                self.document.askChangingEncoding(to: newValue) {
+                    self.fileEncoding = self.document.fileEncoding
+                }
             }
-            .help(String(localized: "Text Encoding", table: "Document"))
-            .labelsHidden()
+            .help(.init("Text Encoding", table: "Document"))
+            .accessibilityLabel(.init("Text Encoding", table: "Document"))
+            .labelsVisibility(.hidden)
             
             Divider()
-                .padding(.vertical, isLiquidGlass ? 0 : 4)
             
-            LineEndingPicker(String(localized: "Line Endings", table: "Document"), selection: $lineEnding) { lineEnding in
+            LineEndingPicker(.init("Line Endings", table: "Document"), selection: $lineEnding) { lineEnding in
                 self.document.changeLineEnding(to: lineEnding)
             }
-            .disabled(!self.isEditable)
-            .help(String(localized: "Line Endings", table: "Document"))
-            .accessibilityLabel(String(localized: "Line Endings", table: "Document"))
+            .disabled(!self.document.isEditable)
+            .help(.init("Line Endings", table: "Document"))
+            .accessibilityLabel(.init("Line Endings", table: "Document"))
             .frame(width: 48)
         }
-        .onReceive(self.document.$isEditable) { self.isEditable = $0 }
-        .onReceive(self.document.$lineEnding) { self.lineEnding = $0 }
-        .onReceive(self.document.$fileEncoding) { self.fileEncoding = $0 }
+        .onChange(of: self.document.lineEnding) { _, newValue in self.lineEnding = newValue }
+        .onChange(of: self.document.fileEncoding) { _, newValue in self.fileEncoding = newValue }
     }
 }
 
@@ -353,14 +357,14 @@ private struct LineEndingPicker: NSViewRepresentable {
     
     typealias NSViewType = NSPopUpButton
     
-    var label: String
+    var label: LocalizedStringResource
     @Binding var selection: LineEnding
     var onSelect: (LineEnding) -> Void
     
     
-    init(_ label: String, selection: Binding<LineEnding>, onSelect: @escaping (LineEnding) -> Void) {
+    init(_ titleResource: LocalizedStringResource, selection: Binding<LineEnding>, onSelect: @escaping (LineEnding) -> Void) {
         
-        self.label = label
+        self.label = titleResource
         self._selection = selection
         self.onSelect = onSelect
     }
@@ -368,9 +372,10 @@ private struct LineEndingPicker: NSViewRepresentable {
     
     func makeNSView(context: Context) -> NSPopUpButton {
         
-        let menu = OptionalMenu(title: self.label)
+        let label = String(localized: self.label)
+        let menu = OptionalMenu(title: label)
         menu.autoenablesItems = false
-        menu.items = [.sectionHeader(title: self.label)]
+        menu.items = [.sectionHeader(title: label)]
         menu.items += LineEnding.allCases.map { lineEnding in
             let item = NSMenuItem()
             item.title = lineEnding.label
@@ -449,7 +454,7 @@ private extension UserDefaults {
 // MARK: - Preview
 
 #Preview {
-    let document = Document()
+    let document = TextDocument()
     document.isEditable = false
     document.counter.result.lines = .init(entire: 1024, selected: 64)
     

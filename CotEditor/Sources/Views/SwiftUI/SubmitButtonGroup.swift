@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2023-2025 1024jp
+//  © 2023-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -25,11 +25,15 @@
 
 import SwiftUI
 
-struct SubmitButtonGroup: View {
+struct SubmitButtonGroup<SupplementalButton: View>: View {
     
-    private var submitLabel: String
-    private var submitAction: () -> Void
-    private var cancelAction: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    
+    private var submitLabel: LocalizedStringResource
+    private var helpAnchor: String?
+    private var action: () -> Void
+    private var cancelAction: DismissAction?
+    private var supplementalButton: SupplementalButton?
     
     
     // MARK: View
@@ -38,31 +42,61 @@ struct SubmitButtonGroup: View {
     ///
     /// - Parameters:
     ///   - submitLabel: The label to be displayed in the submit button, or `nil` for the default "OK."
+    ///   - helpAnchor: The anchor within the help book for the help button, or `nil` to omit the help button.
     ///   - action: The action invoked when the submit button was pressed.
     ///   - cancelAction: The action invoked when the cancel button was pressed.
-    init(_ submitLabel: String? = nil, action: @escaping () -> Void, cancelAction: @escaping () -> Void) {
+    ///   - supplementalButton: The button view to be displayed next to the help button.
+    init(_ submitLabel: LocalizedStringResource? = nil, helpAnchor: String? = nil, action: @escaping () -> Void, cancelAction: DismissAction? = nil, @ContentBuilder supplementalButton: () -> SupplementalButton) {
         
-        self.submitLabel = submitLabel ?? String(localized: .ok)
-        self.submitAction = action
+        self.submitLabel = submitLabel ?? .ok
+        self.helpAnchor = helpAnchor
+        self.supplementalButton = supplementalButton()
+        self.action = action
+        self.cancelAction = cancelAction
+    }
+    
+    
+    /// Creates two buttons with the same width; one is the cancel button and another is the submit button.
+    ///
+    /// - Parameters:
+    ///   - submitLabel: The label to be displayed in the submit button, or `nil` for the default "OK."
+    ///   - helpAnchor: The anchor within the help book for the help button, or `nil` to omit the help button.
+    ///   - action: The action invoked when the submit button was pressed.
+    ///   - cancelAction: The action invoked when the cancel button was pressed.
+    init(_ submitLabel: LocalizedStringResource? = nil, helpAnchor: String? = nil, action: @escaping () -> Void, cancelAction: DismissAction? = nil) where SupplementalButton == EmptyView {
+        
+        self.submitLabel = submitLabel ?? .ok
+        self.helpAnchor = helpAnchor
+        self.supplementalButton = nil
+        self.action = action
         self.cancelAction = cancelAction
     }
     
     
     var body: some View {
         
-        EqualWidthHStack {
-            Button(role: .cancel, action: self.cancelAction) {
-                Text(.cancel)
-                    .frame(maxWidth: .infinity)
+        HStack {
+            if let helpAnchor {
+                HelpLink(anchor: helpAnchor)
+                    .environment(\.isEnabled, true)
             }
-            .keyboardShortcut(.cancelAction)
-            .environment(\.isEnabled, true)  // Cancel button is always active
             
-            Button(action: self.submitAction) {
-                Text(self.submitLabel)
-                    .frame(maxWidth: .infinity)
+            if let supplementalButton {
+                supplementalButton
             }
-            .keyboardShortcut(.defaultAction)
+            
+            Spacer()
+            
+            EqualWidthHStack {
+                Button(role: .cancel, action: { (self.cancelAction ?? self.dismiss)() })
+                    .buttonSizing(.flexible)
+                    .keyboardShortcut(.cancelAction)
+                    .environment(\.isEnabled, true)  // Cancel button is always active
+                
+                Button(self.submitLabel, action: self.action)
+                    .buttonSizing(.flexible)
+                    .keyboardShortcut(.defaultAction)
+            }
         }
     }
 }
@@ -126,10 +160,6 @@ private struct EqualWidthHStack: Layout {
 // MARK: - Preview
 
 #Preview {
-    HStack {
-        Spacer()
-        SubmitButtonGroup(action: {}, cancelAction: {})
-    }
-    .padding()
-    .frame(width: 200)
+    SubmitButtonGroup(action: {})
+        .scenePadding()
 }

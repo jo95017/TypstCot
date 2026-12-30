@@ -78,12 +78,13 @@ public extension String {
     /// - Parameters:
     ///   - index: The character index of the symbol character to find the mate.
     ///   - candidates: Symbol pairs to find.
+    ///   - range: The range of characters to find in.
     ///   - pairToIgnore: The symbol pair in which symbol characters should be ignored.
     ///   - escapeCharacter: The escape character, or `nil` for no escape.
     /// - Returns: The range enclosed by the symbol pair, or `nil` if not found.
-    func rangeOfSymbolPair(at index: Index, candidates: [SymbolPair], ignoring pairToIgnore: SymbolPair? = nil, escapeCharacter: Character? = nil) -> ClosedRange<Index>? {
+    func rangeOfSymbolPair(at index: Index, candidates: [SymbolPair], in range: Range<Index>? = nil, ignoring pairToIgnore: SymbolPair? = nil, escapeCharacter: Character? = nil) -> ClosedRange<Index>? {
         
-        guard let pairIndex = self.indexOfSymbolPair(at: index, candidates: candidates, ignoring: pairToIgnore, escapeCharacter: escapeCharacter) else { return nil }
+        guard let pairIndex = self.indexOfSymbolPair(at: index, candidates: candidates, in: range, ignoring: pairToIgnore, escapeCharacter: escapeCharacter) else { return nil }
         
         return switch pairIndex {
             case .begin(let beginIndex): beginIndex...index
@@ -308,6 +309,8 @@ private final class SymbolPairScanner {
     
     private var scanningRange: Range<String.Index>
     private var scanningPair: SymbolPair?
+    private var forwardNestDepths: [SymbolPair: Int] = [:]
+    private var unenclosingPairs: Set<SymbolPair> = []
     private let escapeCharacter: Character?
     private var finished: Bool = false
     private var found: Bool = false
@@ -349,7 +352,6 @@ private final class SymbolPairScanner {
     private func scanForward() {
         
         var index = self.scanningRange.upperBound
-        var nestDepths: [SymbolPair: Int] = [:]
         var isEscaped = if let escapeCharacter {
             self.string.isEscaped(at: index, by: escapeCharacter)
         } else {
@@ -365,12 +367,12 @@ private final class SymbolPairScanner {
             }
             
             if let pair = self.candidates.first(where: { $0.begin == character }) {
-                nestDepths[pair, default: 0] += 1
+                self.forwardNestDepths[pair, default: 0] += 1
                 
             } else if let pair = self.candidates.first(where: { $0.end == character }) {
-                if nestDepths[pair, default: 0] > 0 {
-                    nestDepths[pair, default: 0] -= 1
-                } else {
+                if self.forwardNestDepths[pair, default: 0] > 0 {
+                    self.forwardNestDepths[pair, default: 0] -= 1
+                } else if !self.unenclosingPairs.contains(pair) {
                     self.scanningRange = self.scanningRange.lowerBound..<index
                     self.scanningPair = pair
                     return
@@ -413,6 +415,11 @@ private final class SymbolPairScanner {
             }
         }
         
-        self.finished = true
+        // -> Continue scanning forward for another pair, as this pair does not enclose the range.
+        if let scanningPair {
+            self.unenclosingPairs.insert(scanningPair)
+        } else {
+            self.finished = true
+        }
     }
 }

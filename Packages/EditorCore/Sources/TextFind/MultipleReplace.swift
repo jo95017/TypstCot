@@ -24,6 +24,7 @@
 //
 
 public import Foundation
+public import LineEnding
 import ValueRange
 import StringUtils
 
@@ -95,11 +96,11 @@ public extension MultipleReplace.Replacement {
     /// - Returns: `true` if both definitions have the same literal values.
     static func == (lhs: Self, rhs: Self) -> Bool {
         
-        (lhs.findString as NSString).isEqual(to: rhs.findString) &&
-        (lhs.replacementString as NSString).isEqual(to: rhs.replacementString) &&
+        lhs.findString.compare(rhs.findString, options: .literal) == .orderedSame &&
+        lhs.replacementString.compare(rhs.replacementString, options: .literal) == .orderedSame &&
         lhs.usesRegularExpression == rhs.usesRegularExpression &&
         lhs.ignoresCase == rhs.ignoresCase &&
-        Self.isLiteralEqual(lhs.description, to: rhs.description) &&
+        Self.isLiterallyEqual(lhs.description, to: rhs.description) &&
         lhs.isEnabled == rhs.isEnabled
     }
     
@@ -110,15 +111,13 @@ public extension MultipleReplace.Replacement {
     ///   - lhs: The left-hand string.
     ///   - rhs: The right-hand string.
     /// - Returns: `true` if both strings have the same literal value.
-    private static func isLiteralEqual(_ lhs: String?, to rhs: String?) -> Bool {
+    private static func isLiterallyEqual(_ lhs: String?, to rhs: String?) -> Bool {
         
         switch (lhs, rhs) {
             case (let lhs?, let rhs?):
-                (lhs as NSString).isEqual(to: rhs)
-                
+                lhs.compare(rhs, options: .literal) == .orderedSame
             case (nil, nil):
                 true
-                
             default:
                 false
         }
@@ -137,13 +136,6 @@ extension MultipleReplace {
     }
     
     
-    public enum Status: Equatable, Sendable {
-        
-        case processed
-        case unitChanged
-    }
-    
-    
     // MARK: Public Methods
     
     /// Batch-finds in the given string.
@@ -152,20 +144,23 @@ extension MultipleReplace {
     ///   - string: The string to find in.
     ///   - ranges: The ranges of selection in the text view.
     ///   - inSelection: Whether find only in selection.
+    ///   - lineEnding: The line ending to use in find strings, or `nil` to preserve their line endings.
     ///   - progress: The progress object to observe cancellation by the user and notify the find progress.
     /// - Returns: The found ranges. This method will return once all search is finished.
-    public func find(string: String, ranges: [NSRange], inSelection: Bool, progress: FindProgress? = nil) throws(CancellationError) -> [NSRange] {
+    /// - Throws: `CancellationError` if the search is cancelled by the user or the task.
+    public func find(string: String, ranges: [NSRange], inSelection: Bool, lineEnding: LineEnding? = nil, progress: FindProgress? = nil) throws(CancellationError) -> [NSRange] {
         
         var result: [NSRange] = []
         
         for replacement in self.replacements where replacement.isEnabled {
-            let mode = replacement.mode(settings: self.settings)
-            
             // -> Invalid replacement rules will just be ignored.
-            guard let textFind = try? TextFind(for: string, findString: replacement.findString, mode: mode, inSelection: inSelection, selectedRanges: ranges) else { continue }
+            guard
+                let pattern = try? replacement.pattern(settings: self.settings, lineEnding: lineEnding),
+                let textFind = try? TextFind(for: string, pattern: pattern, inSelection: inSelection, selectedRanges: ranges)
+            else { continue }
             
             // process find
-            textFind.findAll { ranges, stop in
+            try textFind.findAll { ranges, stop in
                 guard progress?.state != .cancelled else {
                     stop = true
                     return
@@ -192,27 +187,31 @@ extension MultipleReplace {
     ///   - string: The string to replace.
     ///   - ranges: The ranges of selection in the text view.
     ///   - inSelection: Whether replace only in selection.
+    ///   - lineEnding: The line ending to use in find strings and inserted text, or `nil` to preserve their line endings.
     ///   - progress: The progress object to observe cancellation by the user and notify the replacement progress.
     /// - Returns: The result of the replacement. This method will return once all replacement is finished.
-    public func replace(string: String, ranges: [NSRange], inSelection: Bool, progress: FindProgress? = nil) throws(CancellationError) -> Result {
+    /// - Throws: `CancellationError` if the replacement is cancelled by the user or the task.
+    public func replace(string: String, ranges: [NSRange], inSelection: Bool, lineEnding: LineEnding? = nil, progress: FindProgress? = nil) throws(CancellationError) -> Result {
         
         var result = Result(string: string, selectedRanges: ranges)
         
         for replacement in self.replacements where replacement.isEnabled {
-            let mode = replacement.mode(settings: self.settings)
             let findRanges = result.selectedRanges ?? [result.string.nsRange]
             
             // -> Invalid replacement rules will just be ignored.
-            guard let textFind = try? TextFind(for: result.string, findString: replacement.findString, mode: mode, inSelection: inSelection, selectedRanges: findRanges) else { continue }
+            guard
+                let pattern = try? replacement.pattern(settings: self.settings, lineEnding: lineEnding),
+                let textFind = try? TextFind(for: result.string, pattern: pattern, lineEnding: lineEnding, inSelection: inSelection, selectedRanges: findRanges)
+            else { continue }
             
             // process replacement
-            let (replacementItems, selectedRanges) = textFind.replaceAll(with: replacement.replacementString) { _, count, stop in
+            let (replacementItems, selectedRanges) = try textFind.replaceAll(with: replacement.replacementString) { _, stop in
                 guard progress?.state != .cancelled else {
                     stop = true
                     return
                 }
                 
-                progress?.incrementCount(by: count)
+                progress?.incrementCount()
             }
             
             // finish if cancelled
@@ -241,6 +240,21 @@ extension MultipleReplace {
 
 
 private extension MultipleReplace.Replacement {
+    
+    /// Creates a compiled text find pattern with Replacement.
+    ///
+    /// - Parameters:
+    ///   - settings: The replacement settings to obtain the pattern.
+    ///   - lineEnding: The line ending to use in the find string, or `nil` to preserve its line endings.
+    /// - Returns: The compiled text find pattern.
+    /// - Throws: `TextFind.Error` if the find string is empty or an invalid regular expression.
+    func pattern(settings: MultipleReplace.Settings, lineEnding: LineEnding? = nil) throws(TextFind.Error) -> TextFind.Pattern {
+        
+        let findString = lineEnding.map { self.findString.replacingLineEndings(with: $0) } ?? self.findString
+        
+        return try TextFind.Pattern(findString: findString, mode: self.mode(settings: settings))
+    }
+    
     
     /// Creates a TextFind.Mode with Replacement.
     ///
@@ -273,7 +287,7 @@ extension MultipleReplace {
         
         for replacement in self.replacements {
             do {
-                try replacement.validate(regexOptions: self.settings.regexOptions)
+                _ = try replacement.pattern(settings: self.settings)
             } catch {
                 return false
             }
@@ -285,21 +299,12 @@ extension MultipleReplace {
 
 extension MultipleReplace.Replacement {
     
-    /// Checks if replacement rule is valid.
+    /// Validates the replacement rule.
     ///
-    /// - Parameter regexOptions: The regular expression options to validate with.
-    public func validate(regexOptions: NSRegularExpression.Options = []) throws(TextFind.Error) {
+    /// - Parameter settings: The replacement settings to use for validation.
+    /// - Throws: `TextFind.Error` if the find string is empty or an invalid regular expression.
+    public func validate(settings: MultipleReplace.Settings = .init()) throws(TextFind.Error) {
         
-        guard !self.findString.isEmpty else {
-            throw .emptyFindString
-        }
-        
-        if self.usesRegularExpression {
-            do {
-                _ = try NSRegularExpression(pattern: self.findString, options: regexOptions)
-            } catch {
-                throw .regularExpression(reason: error.localizedDescription)
-            }
-        }
+        _ = try self.pattern(settings: settings)
     }
 }

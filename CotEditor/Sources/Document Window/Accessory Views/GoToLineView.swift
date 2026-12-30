@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2016-2025 1024jp
+//  © 2016-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -28,22 +28,12 @@ import StringUtils
 
 struct GoToLineView: View {
     
-    private enum Focus {
-        
-        case field
-    }
-    
-    
-    /// The current line range.
-    @State var lineRange: FuzzyRange
-    
-    /// The callback method to perform when the command was accepted.
     var completionHandler: (_ lineRange: FuzzyRange) -> Bool
     
     
-    var dismiss: () -> Void = { }
+    @Environment(\.dismiss) private var dismiss
     
-    @FocusState private var focus: Focus?
+    @State private var lineRange: FuzzyRange?
     
     
     // MARK: View
@@ -51,33 +41,14 @@ struct GoToLineView: View {
     var body: some View {
         
         VStack {
-            Form {
-                TextField(String(localized: "Line:", table: "GoToLine"), value: $lineRange, format: .fuzzyRange,
-                          prompt: Text("Line Number", tableName: "GoToLine", comment: "placeholder"))
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                    .focused($focus, equals: .field)
-                    .onSubmit(self.submit)
-            }
+            TextField(.init("Line Number", table: "GoToLine", comment: "noun; placeholder"), value: $lineRange, format: .fuzzyRange)
+                .monospacedDigit()
+                .onSubmit(self.submit)
             
-            HStack {
-                HelpLink(anchor: "howto_jump")
-                
-                Spacer(minLength: 16)
-                
-                SubmitButtonGroup(String(localized: "Go", table: "GoToLine", comment: "button label")) {
-                    self.submit()
-                } cancelAction: {
-                    self.dismiss()
-                }
-            }
-            .padding(.top, 8)
-        }
-        .onAppear {
-            self.focus = .field
+            SubmitButtonGroup(.init("Go", table: "GoToLine", comment: "verb; button"), helpAnchor: "howto_jump", action: self.submit)
+                .padding(.top)
         }
         .fixedSize()
-        .scenePadding()
     }
     
     
@@ -87,7 +58,8 @@ struct GoToLineView: View {
     private func submit() {
         
         guard
-            self.completionHandler(self.lineRange)
+            let lineRange,
+            self.completionHandler(lineRange)
         else { return NSSound.beep() }
         
         self.dismiss()
@@ -98,5 +70,6 @@ struct GoToLineView: View {
 // MARK: - Preview
 
 #Preview {
-    GoToLineView(lineRange: FuzzyRange(location: 1, length: 1)) { _ in true }
+    GoToLineView { _ in true }
+        .scenePadding()
 }

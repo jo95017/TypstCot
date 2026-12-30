@@ -42,6 +42,7 @@ final class DirectoryDocument: NSDocument {
     
     private(set) var fileNode: FileNode?
     private(set) weak var currentDocument: DataDocument?
+    var documentHistory = DocumentHistory()
     
     weak var fileBrowserViewController: FileBrowserViewController?
     
@@ -51,7 +52,7 @@ final class DirectoryDocument: NSDocument {
     private var documents: [DataDocument] = []
     private var windowController: DocumentWindowController?  { self.windowControllers.first as? DocumentWindowController }
     
-    private var documentObserver: (any NSObjectProtocol)?
+    private var documentObserver: NotificationCenter.ObservationToken?
     
     
     // MARK: Document Methods
@@ -66,7 +67,13 @@ final class DirectoryDocument: NSDocument {
         
         didSet {
             Task { @MainActor in
-                NotificationCenter.default.post(name: NSDocument.DidChangeFileURLMessage.name, object: self)
+                NotificationCenter.default.post(NSDocument.DidChangeFileURLMessage(), subject: self)
+                
+                // workaround the issue that subitem changes are notified only for the location where the presenter was registered (2026-11, macOS 27.2, FB25612177)
+                if NSFileCoordinator.filePresenters.contains(where: { $0 === self }) {
+                    NSFileCoordinator.removeFilePresenter(self)
+                    NSFileCoordinator.addFilePresenter(self)
+                }
             }
         }
     }
@@ -109,15 +116,13 @@ final class DirectoryDocument: NSDocument {
         
         self.addWindowController(DocumentWindowController(directoryDocument: self))
         
-        NotificationCenter.default.post(name: DidMakeWindowMessage.name, object: self)
+        NotificationCenter.default.post(DidMakeWindowMessage(), subject: self)
         
         // observe document updates for the edited marker in the close button
         if self.documentObserver == nil {
-            self.documentObserver = NotificationCenter.default.addObserver(forName: Document.DidUpdateChangeMessage.name, object: nil, queue: .main) { [unowned self] _ in
-                MainActor.assumeIsolated { [unowned self] in
-                    let hasEditedDocuments = self.documents.contains(where: \.isDocumentEdited)
-                    self.windowController?.setDocumentEdited(hasEditedDocuments)
-                }
+            self.documentObserver = NotificationCenter.default.addObserver(for: TextDocument.DidUpdateChangeMessage.self) { [unowned self] _ in
+                let hasEditedDocuments = self.documents.contains(where: \.isDocumentEdited)
+                self.windowController?.setDocumentEdited(hasEditedDocuments)
             }
         }
     }
@@ -187,10 +192,7 @@ final class DirectoryDocument: NSDocument {
             document.close()
         }
         
-        if let documentObserver {
-            NotificationCenter.default.removeObserver(documentObserver, name: Document.DidUpdateChangeMessage.name, object: nil)
-            self.documentObserver = nil
-        }
+        self.documentObserver = nil
     }
     
     
@@ -264,7 +266,7 @@ final class DirectoryDocument: NSDocument {
     /// Returns the opened document at the given file node.
     ///
     /// - Parameter node: The file node to find.
-    /// - Returns: A Document if found.
+    /// - Returns: A document if found.
     func openedDocument(at node: FileNode) -> DataDocument? {
         
         self.documents.first { $0.fileURL == node.file.fileURL }
@@ -279,12 +281,13 @@ final class DirectoryDocument: NSDocument {
     ///   - fileURL: The file URL of the document to open.
     ///   - asPlainText: If `true`, the document is forcibly opened as a plain text file.
     ///   - prefersOriginal: If `true`, opens the alias destination only if the URL already has permission. Otherwise, opens the original file.
+    ///   - recordsHistory: If `true`, records the opened document in the document history.
     /// - Returns: Return `true` if the document of the given file did successfully open.
-    @discardableResult func openDocument(at fileURL: URL, asPlainText: Bool = false, prefersOriginal: Bool = false) async -> Bool {
+    @discardableResult func openDocument(at fileURL: URL, asPlainText: Bool = false, prefersOriginal: Bool = false, recordsHistory: Bool = true) async -> Bool {
         
         if let currentDocument,
            fileURL == currentDocument.fileURL,
-           !asPlainText || currentDocument is Document
+           !asPlainText || currentDocument is TextDocument
         {
             return true  // already open
         }
@@ -297,7 +300,7 @@ final class DirectoryDocument: NSDocument {
         {
             if let currentDocument,
                resolvedURL == currentDocument.fileURL,
-               !asPlainText || currentDocument is Document
+               !asPlainText || currentDocument is TextDocument
             {
                 return true  // already open
             }
@@ -306,9 +309,12 @@ final class DirectoryDocument: NSDocument {
         }
         
         // existing document
-        if let document = NSDocumentController.shared.document(for: fileURL) as? Document {
+        if let document = NSDocumentController.shared.document(for: fileURL) as? TextDocument {
             if self.documents.contains(document) {
                 self.changeFrontmostDocument(to: document)
+                if recordsHistory {
+                    self.recordDocumentHistory(document: document, opensAsPlainText: asPlainText)
+                }
                 return true
                 
             } else {
@@ -340,6 +346,9 @@ final class DirectoryDocument: NSDocument {
         NSDocumentController.shared.addDocument(document)
         
         self.changeFrontmostDocument(to: document)
+        if recordsHistory {
+            self.recordDocumentHistory(document: document, opensAsPlainText: asPlainText)
+        }
         
         return true
     }
@@ -358,7 +367,7 @@ final class DirectoryDocument: NSDocument {
         let fileURL = parentNode.file.fileURL.appending(component: name).appendingPathExtension(pathExtension ?? "").appendingUniqueNumber()
         
         var coordinationError: NSError?
-        var writingError: (any Error)?
+        var writingError: any Error?
         NSFileCoordinator(filePresenter: self).coordinate(writingItemAt: fileURL, error: &coordinationError) { newURL in
             do {
                 try Data().write(to: newURL, options: .withoutOverwriting)
@@ -391,7 +400,7 @@ final class DirectoryDocument: NSDocument {
         let folderURL = parentNode.file.fileURL.appending(component: name).appendingUniqueNumber()
         
         var coordinationError: NSError?
-        var writingError: (any Error)?
+        var writingError: any Error?
         NSFileCoordinator(filePresenter: self).coordinate(writingItemAt: folderURL, error: &coordinationError) { newURL in
             do {
                 try FileManager.default.createDirectory(at: newURL, withIntermediateDirectories: true)
@@ -447,7 +456,7 @@ final class DirectoryDocument: NSDocument {
             throw error
         }
         
-        if isCurrentDocument, let document = self.currentDocument as? Document {
+        if isCurrentDocument, let document = self.currentDocument as? TextDocument {
             // -> At this point, the document hasn’t updated its fileURL yet.
             document.invalidateSyntax(filename: name)
         }
@@ -486,19 +495,7 @@ final class DirectoryDocument: NSDocument {
         let destinationURL = destinationNode.file.fileURL.appending(component: fileURL.lastPathComponent)
             .appendingUniqueNumber()
         
-        var coordinationError: NSError?
-        var copyingError: (any Error)?
-        NSFileCoordinator(filePresenter: self).coordinate(readingItemAt: fileURL, options: .withoutChanges, writingItemAt: destinationURL, error: &coordinationError) { newSourceURL, newDestinationURL in
-            do {
-                try FileManager.default.copyItem(at: newSourceURL, to: newDestinationURL)
-            } catch {
-                copyingError = error
-            }
-        }
-        
-        if let error = coordinationError ?? copyingError {
-            throw error
-        }
+        try self.copyFile(from: fileURL, to: destinationURL)
         
         let file = try File(at: destinationURL)
         let node = FileNode(file: file, parent: destinationNode)
@@ -519,24 +516,14 @@ final class DirectoryDocument: NSDocument {
             String(localized: "FileCopyFormat.single", defaultValue: "\(base) copy",
                    comment: "duplicated form of filename")
         } numbered: { base, count in
+            // -> `NumberingFormat` reads the number only in ASCII digits without grouping separators.
             String(localized: "FileCopyFormat.numbered", defaultValue: "\(base) copy \(count)",
+                   locale: Locale(identifier: "en_US_POSIX"),
                    comment: "duplicated form of filename with number")
         }
         let duplicatedURL = node.file.fileURL.appendingUniqueNumber(format: format)
         
-        var coordinationError: NSError?
-        var copyError: (any Error)?
-        NSFileCoordinator(filePresenter: self).coordinate(readingItemAt: node.file.fileURL, options: .withoutChanges, writingItemAt: duplicatedURL, error: &coordinationError) { newSourceURL, newDestinationURL in
-            do {
-                try FileManager.default.copyItem(at: newSourceURL, to: newDestinationURL)
-            } catch {
-                copyError = error
-            }
-        }
-        
-        if let error = coordinationError ?? copyError {
-            throw error
-        }
+        try self.copyFile(from: node.file.fileURL, to: duplicatedURL)
         
         let file = try File(at: duplicatedURL)
         let duplicatedNode = FileNode(file: file, parent: node.parent)
@@ -555,12 +542,12 @@ final class DirectoryDocument: NSDocument {
         let documentsToClose = self.documents.filter { document in
             guard let fileURL = document.fileURL else { return false }
             
-            return fileURL == node.file.fileURL || node.file.fileURL.isAncestor(of: fileURL)
+            return fileURL == node.file.fileURL || (node.file.isDirectory && node.file.fileURL.isAncestor(of: fileURL))
         }
         
         var trashedURL: NSURL?
         var coordinationError: NSError?
-        var trashError: (any Error)?
+        var trashError: any Error?
         NSFileCoordinator(filePresenter: self).coordinate(writingItemAt: node.file.fileURL, options: .forDeleting, error: &coordinationError) { newURL in
             do {
                 try FileManager.default.trashItem(at: newURL, resultingItemURL: &trashedURL)
@@ -585,13 +572,46 @@ final class DirectoryDocument: NSDocument {
             }
             
             for document in documentsToClose {
-                self.documents.removeFirst(document)
+                self.documents.removeFirst(element: document)
                 document.close()
             }
             self.invalidateRestorableState()
         }
         
         node.removeFromParent()
+    }
+    
+    
+    /// Reveals a file in the file browser.
+    ///
+    /// - Parameter fileURL: The file URL to reveal.
+    func revealInFileBrowser(fileURL: URL) {
+        
+        guard let fileBrowserViewController else { return assertionFailure() }
+        
+        (self.windowController?.contentViewController as? WindowContentViewController)?.showFileBrowser(nil)
+        
+        guard fileBrowserViewController.revealFile(at: fileURL) else {
+            return self.presentErrorAsSheet(CocoaError.error(.fileNoSuchFile, url: fileURL))
+        }
+    }
+    
+    
+    /// Opens the document at a given file URL in a new window.
+    ///
+    /// - Parameter fileURL: The file URL to open.
+    func openInNewWindow(fileURL: URL) {
+        
+        guard let node = self.fileNode?.node(at: fileURL) else {
+            NSDocumentController.shared.openDocument(withContentsOf: fileURL, display: true) { [weak self] _, _, error in
+                if let error {
+                    self?.presentError(error)
+                }
+            }
+            return
+        }
+        
+        self.openInWindow(at: node)
     }
     
     
@@ -621,10 +641,10 @@ final class DirectoryDocument: NSDocument {
                 self.windowController?.fileDocument = nil
                 self.currentDocument = nil
             }
-            self.documents.removeFirst(document)
+            self.documents.removeFirst(element: document)
             self.invalidateRestorableState()
             
-            if let document = document as? Document {
+            if let document = document as? TextDocument {
                 // create a new window for the document
                 document.windowController = nil
                 document.makeWindowControllers()
@@ -645,6 +665,20 @@ final class DirectoryDocument: NSDocument {
     }
     
     
+    /// Opens the item in the document history.
+    ///
+    /// - Parameter item: The history item to open.
+    func openDocumentHistoryItem(_ item: DocumentHistory.Item) async {
+        
+        let didOpen = await self.openDocument(at: item.url, asPlainText: item.entry.opensAsPlainText, recordsHistory: false)
+        
+        guard didOpen else { return }
+        
+        self.documentHistory.select(item)
+        self.fileBrowserViewController?.selectCurrentDocument()
+    }
+    
+    
     // MARK: Private Methods
     
     /// Returns whether the receiver should open a file at the given URL as a text-plain file.
@@ -659,6 +693,8 @@ final class DirectoryDocument: NSDocument {
         
         // symbolic link and alias file
         if type.conforms(to: .resolvable) { return false }
+        
+        if type.conforms(to: .unixExecutable) { return false }
         
         if type.conforms(to: .propertyList) {
             // detect binary property list from the magic number
@@ -712,15 +748,54 @@ final class DirectoryDocument: NSDocument {
     }
     
     
+    /// Records the document in the document history.
+    ///
+    /// - Parameters:
+    ///   - document: The document to record.
+    ///   - opensAsPlainText: Whether the document should be opened as plain text when navigating back to it.
+    private func recordDocumentHistory(document: DataDocument, opensAsPlainText: Bool) {
+        
+        guard let fileURL = document.fileURL else { return }
+        
+        self.documentHistory.record(fileURL: fileURL, opensAsPlainText: opensAsPlainText, fileType: document.fileType.flatMap(UTType.init))
+    }
+    
+    
     /// Disposes unused documents.
     private func disposeUnusedDocuments() {
         
         // -> postpone closing opened document if edited
         for document in self.documents where !document.isDocumentEdited && document != self.currentDocument {
             document.close()
-            self.documents.removeFirst(document)
+            self.documents.removeFirst(element: document)
         }
         self.invalidateRestorableState()
+    }
+    
+    
+    /// Copies the file to a new destination inside the directory.
+    ///
+    /// - Note: This method doesn't update the file node.
+    ///
+    /// - Parameters:
+    ///   - sourceURL: The source file URL.
+    ///   - destinationURL: The destination.
+    /// - Throws: A file coordination or copying error.
+    private func copyFile(from sourceURL: URL, to destinationURL: URL) throws {
+        
+        var coordinationError: NSError?
+        var copyingError: any Error?
+        NSFileCoordinator(filePresenter: self).coordinate(readingItemAt: sourceURL, options: .withoutChanges, writingItemAt: destinationURL, error: &coordinationError) { newSourceURL, newDestinationURL in
+            do {
+                try FileManager.default.copyItem(at: newSourceURL, to: newDestinationURL)
+            } catch {
+                copyingError = error
+            }
+        }
+        
+        if let error = coordinationError ?? copyingError {
+            throw error
+        }
     }
     
     
@@ -734,7 +809,7 @@ final class DirectoryDocument: NSDocument {
     private func moveFile(from sourceURL: URL, to destinationURL: URL) throws {
         
         var coordinationError: NSError?
-        var movingError: (any Error)?
+        var movingError: any Error?
         NSFileCoordinator(filePresenter: self).coordinate(writingItemAt: sourceURL, options: .forMoving, writingItemAt: destinationURL, options: .forMoving, error: &coordinationError) { newSourceURL, newDestinationURL in
             do {
                 try FileManager.default.moveItem(at: newSourceURL, to: newDestinationURL)

@@ -81,6 +81,26 @@ import SyntaxFormat
     }
     
     
+    @Test func overwriteImportedSettingInDifferentCaseTakesImportedName() throws {
+        
+        let manager = TestReplacementManager()
+        let name = "Case Import \(UUID().uuidString)"
+        
+        try self.cleanUp(manager)
+        defer { try? self.cleanUp(manager) }
+        
+        try manager.save(setting: MultipleReplace(replacements: [.init(findString: "before", replacementString: "old")]), name: name.uppercased())
+        
+        let importedSetting = MultipleReplace(replacements: [.init(findString: "after", replacementString: "new")])
+        
+        try manager.importSetting(.payload(importedSetting.makePayload()), name: name, overwrite: true)
+        
+        #expect(manager.settingNames == [name])
+        #expect(manager.listAvailableSettings() == [name])
+        #expect(try manager.setting(name: name) == importedSetting)
+    }
+    
+    
     @Test func importLegacyYAMLSyntaxConvertsAndSavesInNativeFormat() throws {
         
         let manager = TestSyntaxManager()
@@ -109,6 +129,28 @@ import SyntaxFormat
         #expect(setting.fileMap.extensions == ["legacy"])
         #expect(setting.highlights[.keywords] == [.init(begin: "foo")])
         #expect(savedURL.pathExtension == UTType.cotSyntax.preferredFilenameExtension)
+    }
+    
+    
+    @Test func importLegacyYAMLSyntaxPayloadSavesInNativeFormat() throws {
+        
+        let manager = TestSyntaxManager()
+        let name = "Legacy YAML Payload \(UUID().uuidString)"
+        
+        try self.cleanUp(manager)
+        defer { try? self.cleanUp(manager) }
+        
+        let data = Data("""
+            kind: code
+            extensions:
+              - keyString: legacy
+            """.utf8)
+        
+        try manager.importSetting(.payload(data), name: name, type: .yaml, overwrite: true)
+        
+        manager.cachedSettings.removeAll()
+        
+        #expect(try manager.setting(name: name).fileMap.extensions == ["legacy"])
     }
     
     
@@ -192,6 +234,21 @@ import SyntaxFormat
     }
     
     
+    @Test func importBrokenSettingThrowsImportFailedErrorWithName() throws {
+        
+        let manager = TestThemeManager()
+        let name = "Broken Import \(UUID().uuidString)"
+        
+        let error = #expect(throws: SettingFileError.self) {
+            try manager.importSetting(.payload(Data("{".utf8)), name: name, overwrite: true)
+        }
+        
+        #expect(error?.code == .importFailed)
+        #expect(error?.name == name)
+        #expect(error?.recoverySuggestion?.hasPrefix("Decoding Error:") == true)
+    }
+    
+    
     @Test func loadFailedRecoverySuggestionKeepsDecodingError() throws {
         
         let decodingError = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Broken setting"))
@@ -251,10 +308,9 @@ import SyntaxFormat
     
     private func createNativeSyntaxFile(setting: Syntax) throws -> URL {
         
-        let directoryURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        
+        let directoryURL = try FileManager.default.makeTemporaryDirectory()
         let fileURL = directoryURL.appendingPathComponent("Imported", conformingTo: .cotSyntax)
+        
         try setting.fileWrapper.write(to: fileURL, options: .atomic, originalContentsURL: nil)
         
         return fileURL
@@ -275,10 +331,9 @@ import SyntaxFormat
     
     private func createTemporaryFile(type: UTType, data: Data) throws -> URL {
         
-        let directoryURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        
+        let directoryURL = try FileManager.default.makeTemporaryDirectory()
         let fileURL = directoryURL.appendingPathComponent("Imported", conformingTo: type)
+        
         try data.write(to: fileURL)
         
         return fileURL

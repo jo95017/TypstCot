@@ -5,9 +5,29 @@ TypstCot is a fork of Coteditor which exists solely because "Please note that pu
 CotEditor is a lightweight plain text editor designed for macOS. The project aims to provide a general plain text editor for everyone with an intuitive macOS-native user interface.
 
 - __Requirement__: macOS Tahoe 26 or later
-- __Web Site__: <https://coteditor.com>
+- __Website__: <https://coteditor.com>
 - __Mac App Store__: <https://apps.apple.com/app/coteditor/id1024640650>
-- __Languages__: English, Bulgarian, Simplified Chinese, Traditional Chinese, Chinese (Hong Kong), Czech, Dutch, English (UK), French, German, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, and Turkish
+- __Languages__: 
+    English,
+    Simplified Chinese,
+    Traditional Chinese,
+    Chinese (Hong Kong),
+    Czech,
+    Dutch,
+    English (UK),
+    French,
+    German,
+    Hindi,
+    Hungarian,
+    Italian,
+    Japanese,
+    Korean,
+    Polish,
+    Portuguese,
+    Russian,
+    Spanish,
+    Turkish,
+    and Ukrainian
 
 ![screenshot](screenshot@2x.png)
 
@@ -39,9 +59,8 @@ Tree-sitter languages:
 
 ### Building this fork
 
-This branch is based on CotEditor **7.0.7** so it opens and builds with a current
-release Xcode. (CotEditor's `main` uses a newer Xcode project format; track it
-only if your Xcode is new enough.) Use the __ad-hoc build mode__ described under
+This branch is based on CotEditor **7.2.1**, the latest stable release, and needs
+Xcode 27.2 or later. Use the __ad-hoc build mode__ described under
 [How to Build](#how-to-build) below so signing/entitlements don't get in the way
 of a local run. The Tree-sitter grammar is fetched automatically as a Swift
 package dependency.
@@ -80,6 +99,16 @@ and they also help determine which feature requests align with CotEditor’s mac
 
 
 
+## Supported macOS Versions
+
+CotEditor supports the latest two major macOS releases.
+
+This policy has been in place for many years and is not evaluated on a per-release basis. It allows the project to adopt new macOS technologies in a timely manner while maintaining the quality and stability of supported releases. Supporting more macOS versions would significantly increase the testing and maintenance burden, making it harder to deliver both new features and reliable updates.
+
+If you're using an older macOS release that is no longer supported by the current version of CotEditor, please use the latest compatible version available from the [Archives](https://coteditor.com/archives). It is also the most stable version for your system, as it includes the final updates and fixes for that macOS release.
+
+
+
 ## Source Code
 
 CotEditor is a purely macOS native application written in Swift. It adheres to Cocoa's document-based application architecture and respects the power of `NSTextView` and related text system APIs.
@@ -87,8 +116,8 @@ CotEditor is a purely macOS native application written in Swift. It adheres to C
 
 ### Development Environment
 
-- macOS 27 Beta
-- Xcode 27 Beta
+- macOS 27
+- Xcode 27.2
 - Sandbox and hardened runtime enabled
 
 
@@ -108,7 +137,6 @@ For those people who just want to build and play with CotEditor locally.
 1. Open `CotEditor.xcodeproj` in Xcode.
 1. Switch to ad-hoc build mode:
     1. Open `Configurations/CodeSigning.xcconfig`.
-    1. Comment out `#include "CodeSigning-Default.xcconfig"`.
     1. Uncomment `#include "CodeSigning-AdHoc.xcconfig"`.
 1. Build the “CotEditor” scheme.
 

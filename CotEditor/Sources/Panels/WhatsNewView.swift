@@ -24,7 +24,6 @@
 //
 
 import SwiftUI
-import AppKit
 import SemanticVersioning
 
 struct WhatsNewView: View {
@@ -32,9 +31,8 @@ struct WhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
     
     @Namespace private var namespace
-    @FocusState private var isContinueButtonFocused: Bool
     
-    @State private var isPrerelease: Bool = false
+    @State private var prerelease: Version.Prerelease?
     
     
     var body: some View {
@@ -43,14 +41,15 @@ struct WhatsNewView: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("What’s New in CotEditor \(NewFeature.version, format: .version(part: .minor))", tableName: "WhatsNew", comment: "%@ is version number")
-                        .fontWeight(isLiquidGlass ? .bold : .semibold)
+                        .fontWeight(.bold)
                         .accessibilityHeading(.h1)
                     
-                    if self.isPrerelease {
-                        Text("Beta", tableName: "WhatsNew", comment: "label for when the app is a prerelease version")
-                            .fontDesign(.rounded)
+                    if let prerelease = self.prerelease {
+                        Text(prerelease.label)
+                            .font(.system(size: 16, weight: .medium, design: .rounded))
                             .kerning(0.5)
-                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .padding(.horizontal, 5)
                             .overlay(RoundedRectangle(cornerRadius: 5).stroke())
                             .foregroundStyle(.tint)
                     }
@@ -63,16 +62,10 @@ struct WhatsNewView: View {
                         feature.image
                             .font(.system(size: 28))
                             .foregroundStyle(.tint)
-                            .modifier { content in
-                                if #available(macOS 26, *) {
-                                    content
-                                        .symbolColorRenderingMode(.gradient)
-                                } else {
-                                    content
-                                }
-                            }
+                            .symbolColorRenderingMode(.gradient)
                             .frame(width: 40, alignment: .center)
                             .accessibilityHidden(true)
+                            .padding(.top, 8)
                         
                         VStack(alignment: .leading, spacing: 4) {
                             Text(feature.label)
@@ -83,7 +76,6 @@ struct WhatsNewView: View {
                                 Text(feature.description)
                                     .font(.body)
                                     .lineSpacing(1.2)
-                                    .fixedSize(horizontal: false, vertical: true)
                                     .foregroundStyle(.secondary)
                                 
                                 if let anchor = feature.helpAnchor {
@@ -95,6 +87,7 @@ struct WhatsNewView: View {
                             
                             feature.supplementalView
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -105,50 +98,31 @@ struct WhatsNewView: View {
                     NSHelpManager.shared.openHelpAnchor("releasenotes", inBook: Bundle.main.helpBookName)
                 } label: {
                     Text("Release Notes", tableName: "WhatsNew")
-                        .frame(minWidth: 100)
+                        .frame(minWidth: 110)
                 }
-                .modifier { content in
-                    if #available(macOS 26, *) {
-                        content
-                            .glassEffect()
-                    } else {
-                        content
-                    }
-                }
+                .glassEffect()
                 
                 Spacer()
                 Button {
                     self.dismiss()
                 } label: {
-                    Text("Continue", tableName: "WhatsNew")
-                        .frame(minWidth: 100)
+                    Text("Continue", tableName: "WhatsNew", comment: "verb; button")
+                        .frame(minWidth: 110)
                 }
-                .focused($isContinueButtonFocused)  // workaround: .prefersDefaultFocus(in:) doesn't work (2026-01, macOS 26).
-                .prefersDefaultFocus(true, in: self.namespace)
+                .prefersDefaultFocus(in: self.namespace)
                 .keyboardShortcut(.defaultAction)
-                .modifier { content in
-                    if #available(macOS 26, *) {
-                        content
-                            .glassEffect()
-                    } else {
-                        content
-                    }
-                }
+                .glassEffect()
             }
-            .controlSize(isLiquidGlass ? .extraLarge : .large)
+            .controlSize(.extraLarge)
         }
         .onAppear {
-            self.isContinueButtonFocused = true
             if let version = Bundle.main.version, version < NewFeature.version {
-                self.isPrerelease = true
+                self.prerelease = version.prerelease
             }
-        }
-        .onExitCommand {  // close window with the Esc key
-            self.dismiss()
         }
         .focusScope(self.namespace)
         .scenePadding()
-        .frame(width: 480)
+        .frame(width: 460)
         .background {
             Image(systemName: "gearshape.2")
                 .font(.system(size: 750, weight: .ultraLight))
@@ -161,14 +135,32 @@ struct WhatsNewView: View {
 }
 
 
+private extension Version.Prerelease {
+    
+    var label: String {
+        
+        switch self {
+            case .alpha:
+                String(localized: "Version.Prerelease.alpha.label", defaultValue: "Alpha", table: "WhatsNew")
+            case .beta:
+                String(localized: "Version.Prerelease.beta.label", defaultValue: "Beta", table: "WhatsNew")
+            case .rc:
+                String(localized: "Version.Prerelease.rc.label", defaultValue: "RC", table: "WhatsNew")
+            case .other(let string):
+                string
+        }
+    }
+}
+
+
 enum NewFeature: CaseIterable {
     
-    static let version = Version(7, 0, 0)
-    static let buildNumber = 809
+    static let version = Version(7, 2, 0)
+    static let buildNumber = 860
     
-    case syntax
-    case treeSitter
-    case outline
+    case remoteEditing
+    case copySettingsIniCloud
+    case textKeyBinding
 }
 
 
@@ -177,50 +169,50 @@ private extension NewFeature {
     var image: Image {
         
         switch self {
-            case .syntax:
-                Image(systemName: "curlybraces")
-            case .treeSitter:
-                Image(systemName: "tree")
-            case .outline:
-                Image(systemName: "list.bullet.indent")
+            case .remoteEditing:
+                Image(systemName: "server.rack")
+            case .copySettingsIniCloud:
+                Image(systemName: "icloud.and.arrow.up")
+            case .textKeyBinding:
+                Image(systemName: "keyboard")
         }
     }
     
     
-    var label: String {
+    var label: LocalizedStringResource {
         
         switch self {
-            case .syntax:
-                String(localized: "NewFeature.syntax.label",
-                       defaultValue: "Smarter syntax, sharper editing",
-                       table: "WhatsNew")
-            case .treeSitter:
-                String(localized: "NewFeature.treeSitter.label",
-                       defaultValue: "Powered by tree-sitter, where it matters most",
-                       table: "WhatsNew")
-            case .outline:
-                String(localized: "NewFeature.outline.label",
-                       defaultValue: "Outline with depth",
-                       table: "WhatsNew")
+            case .remoteEditing:
+                .init("NewFeature.remoteEditing.label",
+                      defaultValue: "Edit remote files right on your Mac",
+                      table: "WhatsNew")
+            case .copySettingsIniCloud:
+                .init("NewFeature.copySettingsIniCloud.label",
+                      defaultValue: "Your settings, one import away",
+                      table: "WhatsNew")
+            case .textKeyBinding:
+                .init("NewFeature.textKeyBinding.label",
+                      defaultValue: "Your keys, your rules",
+                      table: "WhatsNew")
         }
     }
     
     
-    var description: String {
+    var description: LocalizedStringResource {
         
         switch self {
-            case .syntax:
-                String(localized: "NewFeature.syntax.description",
-                       defaultValue: "More accurate highlighting, smarter commenting, and improved editor behavior, all powered by a redesigned syntax engine and definition format.",
-                       table: "WhatsNew")
-            case .treeSitter:
-                String(localized: "NewFeature.treeSitter.description",
-                       defaultValue: "Many major built-in syntaxes now use tree-sitter, a modern structure-based parser that enables deeper and more reliable language awareness.",
-                       table: "WhatsNew")
-            case .outline:
-                String(localized: "NewFeature.outline.description",
-                       defaultValue: "Icons make structure easier to scan, and tree-sitter-based syntaxes now support collapsible outlines that reflect hierarchy.",
-                       table: "WhatsNew")
+            case .remoteEditing:
+                .init("NewFeature.remoteEditing.description",
+                      defaultValue: "Open files on a remote computer using `rmate` over SSH, and save your changes straight back.",
+                      table: "WhatsNew")
+            case .copySettingsIniCloud:
+                .init("NewFeature.copySettingsIniCloud.description",
+                      defaultValue: "Keep an up-to-date copy of your settings in iCloud to import on your other Macs anytime.",
+                      table: "WhatsNew")
+            case .textKeyBinding:
+                .init("NewFeature.textKeyBinding.description",
+                      defaultValue: "Customize shortcuts for moving the insertion point, selecting, and deleting text, so your fingers feel right at home.",
+                      table: "WhatsNew")
         }
     }
     
@@ -228,74 +220,22 @@ private extension NewFeature {
     var helpAnchor: String? {
         
         switch self {
-            case .syntax:
-                "specification_changes_on_7.0"
+            case .remoteEditing:
+                "howto_edit_remote"
+            case .copySettingsIniCloud:
+                "howto_store_settings_in_icloud"
             default:
                 nil
         }
     }
     
     
-    @MainActor @ViewBuilder var supplementalView: some View {
+    @MainActor @ContentBuilder var supplementalView: some View {
         
         switch self {
-            case .syntax:
-                let count = SyntaxManager.shared.migratedSyntaxCount
-                if count > 0 {
-                    MigrationReportView(count: count)
-                        .padding(.top, 6)
-                }
             default:
                 EmptyView()
         }
-    }
-}
-
-
-private struct MigrationReportView: View {
-    
-    var count: Int
-    
-    @State private var isVisible: Bool = false
-    
-    
-    var body: some View {
-        
-        Label {
-            Text(self.message)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
-                .opacity(self.isVisible ? 1 : 0)
-                .animation(.easeIn(duration: 0.2).delay(0.1), value: self.isVisible)
-        } icon: {
-            Image(systemName: "checkmark")
-                .symbolRenderingMode(.hierarchical)
-                .symbolVariant(.circle)
-                .modifier { content in
-                    if #available(macOS 26, *) {
-                        content
-                            .symbolEffect(.drawOn, isActive: !self.isVisible)
-                    } else {
-                        content
-                            .symbolEffect(.bounce, value: self.isVisible)
-                    }
-                }
-                .imageScale(.large)
-                .foregroundStyle(.accent)
-        }
-        .task {
-            try? await Task.sleep(for: .seconds(0.5))
-            self.isVisible = true
-        }
-    }
-    
-    
-    private var message: String {
-        
-        String(localized: "NewFeature.syntax.supplementalView.message",
-               defaultValue: "Migrated \(self.count) custom syntaxes to the new format.",
-               table: "WhatsNew",
-               comment: "%lld is the number of syntaxes")
     }
 }
 

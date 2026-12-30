@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2023-2025 1024jp
+//  © 2023-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@
 import AppKit
 import Combine
 
-final class HoleContentView: NSView {
+final class HoleContentView<HoleView: NSView>: NSView {
     
     // MARK: Private Properties
     
@@ -62,7 +62,7 @@ final class HoleContentView: NSView {
                 } else {
                     NotificationCenter.default.publisher(for: NSView.frameDidChangeNotification)
                         .map { $0.object as! NSView }
-                        .filter { $0 is NSStackView }
+                        .filter { $0 is HoleView }
                         .filter { $0.isDescendant(of: self) }
                         .sink { [unowned self] _ in self.invalidateHoles(isOpaque: false) }
                 }
@@ -90,11 +90,11 @@ final class HoleContentView: NSView {
     /// - Parameter isOpaque: The opacity of the parent window.
     private func invalidateHoles(isOpaque: Bool) {
         
-        if isOpaque {
-            self.holes.removeAll()
+        self.holes = if isOpaque {
+            []
         } else {
-            self.holes = self.descendants(type: NSStackView.self)
-                .map { $0.convert($0.frame, to: self) }
+            self.descendants(type: HoleView.self)
+                .map { $0.convert($0.safeAreaRect, to: self) }
                 .filter { !$0.isEmpty }
         }
     }

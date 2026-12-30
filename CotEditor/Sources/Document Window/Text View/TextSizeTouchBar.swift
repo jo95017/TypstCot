@@ -57,7 +57,8 @@ final class TextSizeTouchBar: NSTouchBar, NSTouchBarDelegate, NSUserInterfaceVal
     }
     
     
-    required init?(coder aDecoder: NSCoder) {
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
         
         fatalError("init(coder:) has not been implemented")
     }
@@ -96,7 +97,6 @@ final class TextSizeTouchBar: NSTouchBar, NSTouchBarDelegate, NSUserInterfaceVal
                 
                 // observe scale
                 self.scaleObserver = textView.publisher(for: \.scale)
-                    .filter { _ in item.isVisible }
                     .map(Double.init)
                     .assign(to: \.doubleValue, on: item)
                 

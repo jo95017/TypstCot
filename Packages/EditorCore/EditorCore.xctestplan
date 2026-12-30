@@ -85,15 +85,36 @@
     {
       "target" : {
         "containerPath" : "container:",
-        "identifier" : "FilePermissionsTests",
-        "name" : "FilePermissionsTests"
+        "identifier" : "TextClippingTests",
+        "name" : "TextClippingTests"
       }
     },
     {
       "target" : {
         "containerPath" : "container:",
-        "identifier" : "TextClippingTests",
-        "name" : "TextClippingTests"
+        "identifier" : "FolderFindTests",
+        "name" : "FolderFindTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:",
+        "identifier" : "ValueRangeTests",
+        "name" : "ValueRangeTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:",
+        "identifier" : "DocumentFileTests",
+        "name" : "DocumentFileTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:",
+        "identifier" : "RMateTests",
+        "name" : "RMateTests"
       }
     }
   ],

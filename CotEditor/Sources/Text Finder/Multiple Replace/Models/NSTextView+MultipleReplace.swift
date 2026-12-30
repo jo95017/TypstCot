@@ -25,6 +25,7 @@
 
 import AppKit
 import SwiftUI
+import LineEnding
 import StringUtils
 import TextFind
 
@@ -36,39 +37,38 @@ extension NSTextView {
     ///   - definition: The text view where highlighting text.
     ///   - inSelection: Whether find string only in selectedRanges.
     /// - Returns: A result message.
-    /// - Throws: `CancellationError`
-    final func highlight(_ definition: MultipleReplace, inSelection: Bool) async throws -> String {
+    /// - Throws: `CancellationError`.
+    final func highlight(_ definition: MultipleReplace, inSelection: Bool) async throws(CancellationError) -> String {
         
         let wasEditable = self.isEditable
         self.isEditable = false
         defer { self.isEditable = wasEditable }
         
+        let lineEnding = (self as? EditorTextView)?.lineEnding
         let string = self.string.immutable
         let selectedRanges = self.selectedRanges.map(\.rangeValue)
-        
         let progress = FindProgress(scope: 0..<definition.replacements.endIndex)
-        let task = Task.detached(priority: .userInitiated) {
-            try definition.find(string: string, ranges: selectedRanges, inSelection: inSelection, progress: progress)
+        async let foundRanges = progress.perform { @concurrent () throws(CancellationError) in
+            try definition.find(string: string, ranges: selectedRanges, inSelection: inSelection, lineEnding: lineEnding, progress: progress)
                 .sorted(using: KeyPathComparator(\.location))
         }
         
-        // setup progress sheet
-        let indicatorView = FindProgressView(String(localized: "Highlight All", table: "TextFind"), progress: progress, action: .find)
-        let indicator = NSHostingController(rootView: indicatorView)
-        indicator.rootView.dismiss = { [weak indicator] in indicator?.dismiss(nil) }
-        self.viewControllerForSheet?.presentAsSheet(indicator)
+        // present progress view
+        self.window?.beginSheet {
+            FindProgressView(.init("Highlight All", table: "TextFind"), progress: progress, action: .find)
+                .scenePadding()
+        }
         
         // perform
-        let ranges = try await withTaskCancellationHandler {
-            try await task.value
-        } onCancel: {
-            task.cancel()
-        }
+        let ranges = try await foundRanges.get()
         
         self.isEditable = wasEditable
         
         if progress.count > 0 {
             // apply to the text view
+            if let textStorage {
+                NotificationCenter.default.post(TextFinder.ClearFindAllHighlightsMessage(), subject: textStorage)
+            }
             self.updateBackgroundColor(.textHighlighterColor, ranges: ranges)
         } else {
             NSSound.beep()
@@ -90,37 +90,39 @@ extension NSTextView {
     ///   - definition: The text view where highlighting text.
     ///   - inSelection: Whether find string only in selectedRanges.
     /// - Returns: A result message.
-    /// - Throws: `CancellationError`
-    @discardableResult final func replaceAll(_ definition: MultipleReplace, inSelection: Bool) async throws -> String {
+    /// - Throws: `CancellationError`.
+    @discardableResult final func replaceAll(_ definition: MultipleReplace, inSelection: Bool) async throws(CancellationError) -> String {
         
         let wasEditable = self.isEditable
         self.isEditable = false
         defer { self.isEditable = wasEditable }
         
+        let editorTextView = self as? EditorTextView
+        let lineEnding = editorTextView?.lineEnding
         let string = self.string.immutable
         let selectedRanges = self.selectedRanges.map(\.rangeValue)
-        
         let progress = FindProgress(scope: 0..<definition.replacements.endIndex)
-        let task = Task.detached(priority: .userInitiated) {
-            try definition.replace(string: string, ranges: selectedRanges, inSelection: inSelection, progress: progress)
+        async let replacementResult = progress.perform { @concurrent () throws(CancellationError) in
+            try definition.replace(string: string, ranges: selectedRanges, inSelection: inSelection, lineEnding: lineEnding, progress: progress)
         }
         
-        // setup progress sheet
-        let indicatorView = FindProgressView(String(localized: "Replace All", table: "TextFind"), progress: progress, action: .replace)
-        let indicator = NSHostingController(rootView: indicatorView)
-        indicator.rootView.dismiss = { [weak indicator] in indicator?.dismiss(nil) }
-        self.viewControllerForSheet?.presentAsSheet(indicator)
+        // present progress view
+        self.window?.beginSheet {
+            FindProgressView(.init("Replace All", table: "TextFind"), progress: progress, action: .replace)
+                .scenePadding()
+        }
         
         // perform
-        let result = try await withTaskCancellationHandler {
-            try await task.value
-        } onCancel: {
-            task.cancel()
-        }
+        let result = try await replacementResult.get()
         
         self.isEditable = wasEditable
         
         if progress.count > 0 {
+            // inserted text is already normalized; preserve line endings outside the matches
+            let wasApproved = editorTextView?.isApprovedTextChange ?? false
+            editorTextView?.isApprovedTextChange = true
+            defer { editorTextView?.isApprovedTextChange = wasApproved }
+            
             // apply to the text view
             self.replace(with: [result.string], ranges: [string.nsRange], selectedRanges: result.selectedRanges, actionName: String(localized: "Replace All", table: "TextFind"))
         } else {

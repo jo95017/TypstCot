@@ -41,6 +41,7 @@ import StringUtils
     private weak var textView: NSTextView?
     private var hasSelection = false
     
+    private var editorObservers: Set<NotificationCenter.ObservationToken> = []
     private var observers: Set<AnyCancellable> = []
     private var entireCountTask: Task<Void, any Error>?
     private var selectionCountTask: Task<Void, any Error>?
@@ -69,18 +70,22 @@ import StringUtils
     /// Observe the content and selection of the given text view to count.
     ///
     /// - Parameter textView: The text view to observe.
-    func observe(textView: NSTextView) {
+    func observe(textView: EditorTextView) {
         
         self.textView = textView
         
         self.countEntire()
         self.countSelection()
         
+        self.editorObservers = [
+            NotificationCenter.default.addObserver(of: textView, for: .didLiveChangeSelection) { [weak self] _ in
+                self?.countSelection()
+            },
+        ]
+        
         self.observers = [
             NotificationCenter.default.publisher(for: NSText.didChangeNotification, object: textView)
                 .sink { [unowned self] _ in self.countEntire() },
-            NotificationCenter.default.publisher(for: EditorTextView.DidLiveChangeSelectionMessage.name, object: textView)
-                .sink { [unowned self] _ in self.countSelection() },
             Publishers.Merge7(UserDefaults.standard.publisher(for: .countUnit).map { _ in },
                               UserDefaults.standard.publisher(for: .countNormalizationForm).map { _ in },
                               UserDefaults.standard.publisher(for: .countNormalizes).map { _ in },
@@ -110,9 +115,11 @@ import StringUtils
         }
         
         let options = UserDefaults.standard.characterCountOptions
-        self.entireCountTask = Task { [weak self] in
+        self.entireCountTask = Task(priority: .utility) { [weak self] in
             try Task.checkCancellation()
-            let count = await Self.calculateCount(in: string, options: options)
+            let count: Int? = await { @concurrent () async in
+                string.count(options: options)
+            }()
             try Task.checkCancellation()
             
             self?.entireCount = count
@@ -134,44 +141,21 @@ import StringUtils
         
         let strings = textView.selectedStrings
         let options = UserDefaults.standard.characterCountOptions
-        self.selectionCountTask = Task { [weak self] in
+        self.selectionCountTask = Task(priority: .utility) { [weak self] in
             try Task.checkCancellation()
-            let count = await Self.calculateCount(in: strings, options: options)
+            let count: Int? = await { @concurrent () async in
+                var count = 0
+                for string in strings {
+                    guard let stringCount = string.count(options: options) else { return nil }
+                    
+                    count += stringCount
+                }
+                return count
+            }()
             try Task.checkCancellation()
             
             self?.selectionCount = count
         }
-    }
-    
-    
-    /// Calculates the count of a string off the main actor.
-    ///
-    /// - Parameters:
-    ///   - string: The string to count.
-    ///   - options: The counting options.
-    /// - Returns: The count, or `nil` if counting failed.
-    @concurrent private static func calculateCount(in string: String, options: CharacterCountOptions) async -> Int? {
-        
-        string.count(options: options)
-    }
-    
-    
-    /// Calculates the total count of the selected strings off the main actor.
-    ///
-    /// - Parameters:
-    ///   - strings: The selected strings to count.
-    ///   - options: The counting options.
-    /// - Returns: The total count, or `nil` if counting failed.
-    @concurrent private static func calculateCount(in strings: [String], options: CharacterCountOptions) async -> Int? {
-        
-        var count = 0
-        for string in strings {
-            guard let stringCount = string.count(options: options) else { return nil }
-            
-            count += stringCount
-        }
-        
-        return count
     }
 }
 

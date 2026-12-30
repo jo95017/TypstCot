@@ -69,6 +69,12 @@ actor BundledSyntaxTests {
                     ".completions of “\(name)” is not sanitized in the latest manner")
             #expect(syntax.commentDelimiters == sanitized.commentDelimiters,
                     ".commentDelimiters of “\(name)” is not sanitized in the latest manner")
+            #expect(syntax.stringDelimiters == sanitized.stringDelimiters,
+                    ".stringDelimiters of “\(name)” is not sanitized in the latest manner")
+            #expect(syntax.characterDelimiters == sanitized.characterDelimiters,
+                    ".characterDelimiters of “\(name)” is not sanitized in the latest manner")
+            #expect(syntax.indentation == sanitized.indentation,
+                    ".indentation of “\(name)” is not sanitized in the latest manner")
             #expect(syntax.fileMap.extensions == sanitized.fileMap.extensions,
                     ".extensions of “\(name)” is not sanitized in the latest manner")
             #expect(syntax.fileMap.filenames == sanitized.fileMap.filenames,
@@ -78,6 +84,17 @@ actor BundledSyntaxTests {
             #expect(syntax.metadata == sanitized.metadata,
                     ".metadata of “\(name)” is not sanitized in the latest manner")
         }
+    }
+    
+    
+    @Test func containHardcodedSyntaxes() throws {
+        
+        let syntaxNames = try Self.loadSyntaxes().keys
+        
+        // syntax names hardcoded for the automatic syntax detection
+        #expect(syntaxNames.contains(SyntaxName.markdown))
+        #expect(syntaxNames.contains(SyntaxName.json))
+        #expect(syntaxNames.contains("XML"))  // used in SyntaxMappingTable.syntaxName(forContent:)
     }
     
     

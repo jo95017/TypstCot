@@ -8,7 +8,7 @@
 //
 //  ---------------------------------------------------------------------------
 //
-//  © 2024-2025 1024jp
+//  © 2024-2026 1024jp
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -33,13 +33,13 @@ struct AboutView: View {
         case credits
         case license
         
-        var label: String {
+        var label: LocalizedStringResource {
             
             switch self {
                 case .credits:
-                    String(localized: "Credits", table: "About", comment: "button label")
+                    .init("Credits", table: "About", comment: "noun; pane")
                 case .license:
-                    String(localized: "Licenses", table: "About", comment: "button label")
+                    .init("Licenses", table: "About", comment: "noun; pane")
             }
         }
     }
@@ -53,27 +53,27 @@ struct AboutView: View {
         HStack(spacing: 0) {
             VStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage)
-                    .accessibilityLabel(String(localized: "\(Bundle.main.bundleName) icon", table: "About", comment: "%@ is application name"))
+                    .accessibilityLabel(.init("\(Bundle.main.bundleName) icon", table: "About", comment: "%@ is application name"))
                 Text(Bundle.main.bundleName)
                     .font(.title)
-                Text("Version \(Bundle.main.shortVersion) (\(Bundle.main.bundleVersion))",
+                Text("Version \(Bundle.main.shortVersion!) (\(Bundle.main.bundleVersion!))",
                      tableName: "About",
                      comment: "%1$@ is version number and %2$@ is build number")
                 
                 Link(String("coteditor.com"), destination: URL(string: "https://coteditor.com")!)
                     .foregroundStyle(.tint)
                 
-                Text(Bundle.main.copyright)
+                Text(Bundle.main.copyright!)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
             .textSelection(.enabled)
             .multilineTextAlignment(.center)
-            .fixedSize()
             .accessibilitySortPriority(1)
             .scenePadding([.leading, .vertical])
             .padding(.trailing)
-            .frame(minWidth: 200, maxHeight: .infinity)
+            .frame(maxHeight: .infinity)
+            .frame(width: 200)
             .background(.fill.quaternary)
             
             Divider()
@@ -86,111 +86,33 @@ struct AboutView: View {
                         LicenseView()
                 }
             }
-            .modifier { content in
-                if #available(macOS 26, *) {
-                    content
-                        .safeAreaBar(edge: .top) {
-                            Picker(selection: $pane.animation()) {
-                                ForEach(Pane.allCases, id: \.self) {
-                                    Text($0.label)
-                                }
-                            } label: {
-                                EmptyView()
-                            }
-                            .pickerStyle(.segmented)
-                            .buttonBorderShape(.capsule)
-                            .tint(.secondary.opacity(0.5))
-                            .padding(10)
-                        }
-                        .scrollEdgeEffectStyle(.soft, for: .top)
-                } else {
-                    content
-                        .background()
-                        .safeAreaInset(edge: .top, spacing: 0) {
-                            VStack(spacing: 0) {
-                                HStack {
-                                    ForEach(Pane.allCases, id: \.self) { pane in
-                                        TabPickerButtonView(pane.label, isSelected: self.pane == pane) {
-                                            withAnimation {
-                                                self.pane = pane
-                                            }
-                                        }
-                                    }
-                                }
-                                .accessibilityRepresentation {
-                                    Picker(selection: $pane) {
-                                        ForEach(Pane.allCases, id: \.self) {
-                                            Text($0.label)
-                                        }
-                                    } label: {
-                                        EmptyView()
-                                    }
-                                }
-                                .padding(.vertical, 6)
-                                
-                                Divider()
-                            }
-                            .background()
-                        }
+            .safeAreaBar(edge: .top) {
+                Picker(selection: $pane.animation()) {
+                    ForEach(Pane.allCases, id: \.self) {
+                        Text($0.label)
+                    }
+                } label: {
+                    EmptyView()
                 }
+                .modifier { container in
+                    if #available(macOS 27, *) {
+                        container
+                            .pickerStyle(.tabs)
+                    } else {
+                        container
+                            .pickerStyle(.segmented)
+                            .tint(.secondary.opacity(0.5))
+                    }
+                }
+                .buttonBorderShape(.capsule)
+                .padding(10)
             }
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .contentMargins(20, for: .scrollContent)
+            .frame(width: 350)
         }
         .controlSize(.small)
-        .frame(width: 540, height: 320)
-    }
-}
-
-
-@available(macOS, deprecated: 26)
-private struct TabPickerButtonView: View {
-    
-    var title: String
-    var isSelected: Bool
-    var action: () -> Void
-    
-    @Environment(\.colorSchemeContrast) private var contrast
-    
-    @State private var isHovered = false
-    
-    
-    init(_ title: String, isSelected: Bool, action: @escaping () -> Void) {
-        
-        self.title = title
-        self.isSelected = isSelected
-        self.action = action
-    }
-    
-    
-    var body: some View {
-        
-        Button(self.title, action: self.action)
-            .buttonStyle(.borderless)
-            .brightness(-0.2)
-            .padding(.vertical, 1)
-            .padding(.horizontal, 4)
-            .background(.fill.opacity(self.backgroundOpacity), in: self.shape)
-            .overlay(self.contrast == .increased ? self.shape.stroke(.tertiary) : nil)
-            .onHover { self.isHovered = $0 }
-            .accessibilityAddTraits(self.isSelected ? .isSelected : [])
-            .accessibilityRemoveTraits(self.isSelected ? [] : .isSelected)
-    }
-    
-    
-    private var shape: some Shape {
-        
-        RoundedRectangle(cornerRadius: 3, style: .continuous)
-    }
-    
-    
-    private var backgroundOpacity: Double {
-        
-        if self.isHovered {
-            1
-        } else if self.isSelected {
-            0.6
-        } else {
-            0
-        }
+        .frame(height: 320)
     }
 }
 
@@ -203,6 +125,7 @@ private struct Credits: Decodable {
         
         var name: String
         var url: String?
+        var description: String?
     }
     
     var project: [Contributor] = []
@@ -221,14 +144,14 @@ private struct CreditsView: View {
     
     var body: some View {
         
-        VStack(spacing: 6) {
-            SectionView(String(localized: "The CotEditor Project", table: "About", comment: "section heading")) {
+        LazyVStack(spacing: 6) {
+            SectionView(.init("The CotEditor Project", table: "About", comment: "section heading")) {
                 ForEach(self.credits.project, id: \.name) {
                     ContributorView(contributor: $0)
                 }
             }
             
-            SectionView(String(localized: "Localization", table: "About", comment: "section heading")) {
+            SectionView(.init("Localization", table: "About", comment: "section heading")) {
                 Grid(alignment: .leadingFirstTextBaseline, verticalSpacing: 4) {
                     ForEach(self.credits.localization.sorted(using: KeyPathComparator(\.key)), id: \.key) { item in
                         GridRow {
@@ -247,12 +170,20 @@ private struct CreditsView: View {
                 }
             }
             
-            SectionView(String(localized: "Code Contributors", table: "About", comment: "section heading")) {
-                Text(self.credits.contributors.map(\.name).sorted(using: .localized), format: .list(type: .and))
-                    .textSelection(.enabled)
+            SectionView(.init("Code Contributors", table: "About", comment: "section heading")) {
+                WrappingHStack(alignment: .center, horizontalSpacing: 0, verticalSpacing: 2) {
+                    ForEach(self.codeContributors, id: \.contributor.name) { contributor, separator in
+                        Text(contributor.name + separator)
+                            .help(contributor.description ?? "")
+                    }
+                }
+                .accessibilityRepresentation {
+                    Text(self.codeContributors.map(\.contributor.name), format: .list(type: .and))
+                }
+                .textSelection(.enabled)
             }
             
-            SectionView(String(localized: "Special Thanks", table: "About", comment: "section heading")) {
+            SectionView(.init("Special Thanks", table: "About", comment: "section heading")) {
                 Grid(alignment: .leadingFirstTextBaseline, verticalSpacing: 4) {
                     GridRow {
                         Text("original developer", tableName: "About")
@@ -289,19 +220,34 @@ private struct CreditsView: View {
         .multilineTextAlignment(.center)
         .lineSpacing(2)
         .frame(maxWidth: .infinity)
-        .padding()
+    }
+    
+    
+    /// The code contributors sorted by name, each paired with the list separator that follows the name.
+    private var codeContributors: [(contributor: Credits.Contributor, separator: Substring)] {
+        
+        let contributors = self.credits.contributors.sorted(using: KeyPathComparator(\.name, comparator: .localized))
+        let list = contributors.map(\.name).formatted(.list(type: .and))
+        let ranges = contributors.reduce(into: [Range<String.Index>]()) { ranges, contributor in
+            let lowerBound = ranges.last?.upperBound ?? list.startIndex
+            ranges.append(list.range(of: contributor.name, range: lowerBound..<list.endIndex) ?? lowerBound..<lowerBound)
+        }
+        let separators = zip(ranges, ranges.dropFirst().map(\.lowerBound) + [list.endIndex])
+            .map { list[$0.upperBound..<$1] }
+        
+        return Array(zip(contributors, separators))
     }
     
     
     private struct SectionView<Content: View>: View {
         
-        var label: String
-        @ViewBuilder var content: Content
+        var titleResource: LocalizedStringResource
+        @ContentBuilder var content: Content
         
         
-        init(_ label: String, @ViewBuilder content: () -> Content) {
+        init(_ titleResource: LocalizedStringResource, @ContentBuilder content: () -> Content) {
             
-            self.label = label
+            self.titleResource = titleResource
             self.content = content()
         }
         
@@ -312,7 +258,7 @@ private struct CreditsView: View {
                 self.content
                     .padding(.bottom, 14)
             } header: {
-                Text(self.label)
+                Text(self.titleResource)
                     .fontWeight(.semibold)
                     .foregroundStyle(.secondary)
             }
@@ -327,7 +273,7 @@ private struct CreditsView: View {
         
         var body: some View {
             
-            HStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(self.contributor.name)
                     .textSelection(.enabled)
                 LinkButton(url: self.contributor.url ?? "")
@@ -351,7 +297,6 @@ private struct LicenseView: View {
             ForEach(LicenseItem.items, content: ItemView.init(item:))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
     }
     
     
