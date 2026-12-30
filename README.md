@@ -103,7 +103,9 @@ package dependency.
   non-commercial, no-derivatives licence.
 - A build made in Xcode still carries CotEditor's name and icon. The Apache
   License does not grant rights to the name, so please don't distribute those;
-  use `TypstCot/build-release.sh`, which removes both.
+  use `TypstCot/build-release.sh`, which replaces both.
+- TypstCot's icon (`TypstCot/AppIcon.svg`) is original artwork, © 2026 jo95017,
+  under the Apache License. It uses none of CotEditor's images.
 
 
 ## Design Philosophy

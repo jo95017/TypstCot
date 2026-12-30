@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>TypstCot type gear</title>
+  <desc>A shell-grey gear carrying a raised red hash, like the face of a piece of letterpress type, on an Oxford blue base. Depth uses vector shapes and gradients only, without filters.</desc>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0.35" y2="1"><stop stop-color="#0C2E6D"/><stop offset="1" stop-color="#002147"/></linearGradient>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="380" y1="170" x2="600" y2="800"><stop stop-color="#FBFAF8"/><stop offset="1" stop-color="#E5E1DC"/></linearGradient>
+    <linearGradient id="hash" gradientUnits="userSpaceOnUse" x1="400" y1="300" x2="620" y2="660"><stop stop-color="#BF2C38"/><stop offset="1" stop-color="#AA1A2D"/></linearGradient>
+    <path id="gear" stroke-width="36" stroke-linejoin="round" d="M454.6 244.8 L462.6 171.9 A316 316 0 0 1 561.4 171.9 L569.4 244.8 A246 246 0 0 1 640.5 274.3 L697.7 228.4 A316 316 0 0 1 767.6 298.3 L721.7 355.5 A246 246 0 0 1 751.2 426.6 L824.1 434.6 A316 316 0 0 1 824.1 533.4 L751.2 541.4 A246 246 0 0 1 721.7 612.5 L767.6 669.7 A316 316 0 0 1 697.7 739.6 L640.5 693.7 A246 246 0 0 1 569.4 723.2 L561.4 796.1 A316 316 0 0 1 462.6 796.1 L454.6 723.2 A246 246 0 0 1 383.5 693.7 L326.3 739.6 A316 316 0 0 1 256.4 669.7 L302.3 612.5 A246 246 0 0 1 272.8 541.4 L199.9 533.4 A316 316 0 0 1 199.9 434.6 L272.8 426.6 A246 246 0 0 1 302.3 355.5 L256.4 298.3 A316 316 0 0 1 326.3 228.4 L383.5 274.3 A246 246 0 0 1 454.6 244.8 Z"/>
+    <clipPath id="clip"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#shell)"/>
+  <g clip-path="url(#clip)">
+    <g fill="#000F20" stroke="#000F20" opacity="0.42">
+      <use href="#gear" xlink:href="#gear" x="8" y="64"/>
+      <use href="#gear" xlink:href="#gear" x="16" y="72"/>
+      <use href="#gear" xlink:href="#gear" x="24" y="80"/>
+      <use href="#gear" xlink:href="#gear" x="32" y="88"/>
+      <use href="#gear" xlink:href="#gear" x="40" y="96"/>
+      <use href="#gear" xlink:href="#gear" x="48" y="104"/>
+      <use href="#gear" xlink:href="#gear" x="56" y="112"/>
+      <use href="#gear" xlink:href="#gear" x="64" y="120"/>
+      <use href="#gear" xlink:href="#gear" x="72" y="128"/>
+      <use href="#gear" xlink:href="#gear" x="80" y="136"/>
+      <use href="#gear" xlink:href="#gear" x="88" y="144"/>
+      <use href="#gear" xlink:href="#gear" x="96" y="152"/>
+      <use href="#gear" xlink:href="#gear" x="104" y="160"/>
+      <use href="#gear" xlink:href="#gear" x="112" y="168"/>
+      <use href="#gear" xlink:href="#gear" x="120" y="176"/>
+      <use href="#gear" xlink:href="#gear" x="128" y="184"/>
+      <use href="#gear" xlink:href="#gear" x="136" y="192"/>
+      <use href="#gear" xlink:href="#gear" x="144" y="200"/>
+      <use href="#gear" xlink:href="#gear" x="152" y="208"/>
+      <use href="#gear" xlink:href="#gear" x="160" y="216"/>
+      <use href="#gear" xlink:href="#gear" x="168" y="224"/>
+      <use href="#gear" xlink:href="#gear" x="176" y="232"/>
+      <use href="#gear" xlink:href="#gear" x="184" y="240"/>
+      <use href="#gear" xlink:href="#gear" x="192" y="248"/>
+      <use href="#gear" xlink:href="#gear" x="200" y="256"/>
+      <use href="#gear" xlink:href="#gear" x="208" y="264"/>
+      <use href="#gear" xlink:href="#gear" x="216" y="272"/>
+      <use href="#gear" xlink:href="#gear" x="224" y="280"/>
+      <use href="#gear" xlink:href="#gear" x="232" y="288"/>
+      <use href="#gear" xlink:href="#gear" x="240" y="296"/>
+      <use href="#gear" xlink:href="#gear" x="248" y="304"/>
+      <use href="#gear" xlink:href="#gear" x="256" y="312"/>
+      <use href="#gear" xlink:href="#gear" x="264" y="320"/>
+      <use href="#gear" xlink:href="#gear" x="272" y="328"/>
+      <use href="#gear" xlink:href="#gear" x="280" y="336"/>
+      <use href="#gear" xlink:href="#gear" x="288" y="344"/>
+      <use href="#gear" xlink:href="#gear" x="296" y="352"/>
+      <use href="#gear" xlink:href="#gear" x="304" y="360"/>
+      <use href="#gear" xlink:href="#gear" x="312" y="368"/>
+      <use href="#gear" xlink:href="#gear" x="320" y="376"/>
+      <use href="#gear" xlink:href="#gear" x="328" y="384"/>
+      <use href="#gear" xlink:href="#gear" x="336" y="392"/>
+      <use href="#gear" xlink:href="#gear" x="344" y="400"/>
+      <use href="#gear" xlink:href="#gear" x="352" y="408"/>
+      <use href="#gear" xlink:href="#gear" x="360" y="416"/>
+      <use href="#gear" xlink:href="#gear" x="368" y="424"/>
+      <use href="#gear" xlink:href="#gear" x="376" y="432"/>
+      <use href="#gear" xlink:href="#gear" x="384" y="440"/>
+      <use href="#gear" xlink:href="#gear" x="392" y="448"/>
+      <use href="#gear" xlink:href="#gear" x="400" y="456"/>
+      <use href="#gear" xlink:href="#gear" x="408" y="464"/>
+      <use href="#gear" xlink:href="#gear" x="416" y="472"/>
+      <use href="#gear" xlink:href="#gear" x="424" y="480"/>
+      <use href="#gear" xlink:href="#gear" x="432" y="488"/>
+      <use href="#gear" xlink:href="#gear" x="440" y="496"/>
+      <use href="#gear" xlink:href="#gear" x="448" y="504"/>
+      <use href="#gear" xlink:href="#gear" x="456" y="512"/>
+      <use href="#gear" xlink:href="#gear" x="464" y="520"/>
+      <use href="#gear" xlink:href="#gear" x="472" y="528"/>
+    </g>
+  </g>
+  <g fill="#89827A" stroke="#89827A">
+    <use href="#gear" xlink:href="#gear" y="56"/>
+    <use href="#gear" xlink:href="#gear" y="52"/>
+    <use href="#gear" xlink:href="#gear" y="48"/>
+    <use href="#gear" xlink:href="#gear" y="44"/>
+    <use href="#gear" xlink:href="#gear" y="40"/>
+    <use href="#gear" xlink:href="#gear" y="36"/>
+    <use href="#gear" xlink:href="#gear" y="32"/>
+    <use href="#gear" xlink:href="#gear" y="28"/>
+    <use href="#gear" xlink:href="#gear" y="24"/>
+    <use href="#gear" xlink:href="#gear" y="20"/>
+    <use href="#gear" xlink:href="#gear" y="16"/>
+    <use href="#gear" xlink:href="#gear" y="12"/>
+    <use href="#gear" xlink:href="#gear" y="8"/>
+    <use href="#gear" xlink:href="#gear" y="4"/>
+  </g>
+  <use href="#gear" xlink:href="#gear" fill="url(#face)" stroke="url(#face)"/>
+  <g fill="none" stroke-width="58" stroke-linecap="round">
+    <path d="M443 341 L413 653 M621 341 L591 653 M352 415 H690 M334 579 H672" stroke="#66101B"/>
+    <path d="M443 327 L413 639 M621 327 L591 639 M352 401 H690 M334 565 H672" stroke="url(#hash)"/>
+  </g>
+</svg>

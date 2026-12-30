@@ -1,0 +1,13 @@
+{
+  "app_concept": "TypstCot is an unofficial fork of the CotEditor text editor that adds support for the Typst typesetting language.",
+  "primary_metaphor": "A shell-grey gear carrying a raised red hash, like the face of a piece of letterpress type",
+  "supporting_motifs": [
+    "Gear shape as a hint of CotEditor, drawn afresh",
+    "Hash, the character that enters code in Typst"
+  ],
+  "composition_family": "centered-object-with-base",
+  "palette_hints": ["Oxford blue base #002147", "shell-grey gear #F1EEE9 with umber sides #89827A", "Oxford red hash #AA1A2D"],
+  "include_symbols": ["gear", "hash"],
+  "avoid_symbols": ["pen", "green background", "CotEditor's own artwork", "Typst's logo"],
+  "small_size_risk": "low"
+}
