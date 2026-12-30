@@ -87,6 +87,12 @@ package dependency.
 - `TypstCot/build-release.sh <folder>` makes the same build locally. It is named
   TypstCot, with its own app ID and settings, so it can sit alongside CotEditor.
 
+### Known limits
+
+- "Keep a copy in iCloud" in the settings reports that iCloud Drive is not
+  available. It needs an iCloud entitlement, which Apple grants only to apps
+  signed through a paid developer account.
+
 ### Credits and licensing
 
 - The Tree-sitter grammar is derived from

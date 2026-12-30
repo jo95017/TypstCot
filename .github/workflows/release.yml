@@ -63,6 +63,8 @@ jobs:
 
           It has its own settings and can be installed alongside CotEditor. Needs macOS 26 or later.
 
+          **Known limit.** "Keep a copy in iCloud" in the settings doesn't work and says iCloud Drive is not available. It needs an Apple permission that this build doesn't have.
+
           SHA-256: \`$(sha256sum "$zip" | cut -d' ' -f1)\`
           EOF
           gh release create "$tag" "$zip" --draft --target "$SHA" \
