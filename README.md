@@ -6,7 +6,8 @@ CotEditor is the work of 1024jp and its contributors, and all credit for the edi
 
 The fork exists because CotEditor [does not accept new tree-sitter-based syntaxes](https://github.com/coteditor/CotEditor/blob/main/CONTRIBUTING.md#adding-a-new-built-in-syntax), owing to their maintenance cost, and its maintainer considers it [too early to build in Typst](https://github.com/coteditor/CotEditor/issues/2146). That is their decision to make, so please don't ask them to support this fork.
 
-- __Problems with Typst support, or with this fork__: please don't report them to CotEditor.
+- __Wrong highlighting, outline or completion in `.typ` files__: [report it here](https://github.com/jo95017/TypstCot/issues), not to CotEditor.
+- __Problems with Typst itself__, such as compile errors: report them to [Typst](https://github.com/typst/typst/issues).
 - __Problems with anything else__: check that they also occur in the official CotEditor, then follow its [contributing guidelines](CONTRIBUTING.md).
 
 The rest of this README, apart from the Typst section, is CotEditor's own.

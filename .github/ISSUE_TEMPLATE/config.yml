@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A problem with the editor itself
+    url: https://github.com/coteditor/CotEditor/issues
+    about: Anything not specific to Typst. Check first that it also happens in the official CotEditor, then report it there.
+  - name: A problem with the Typst language, compiler or packages
+    url: https://github.com/typst/typst/issues
+    about: Compile errors, wrong output, or questions about Typst itself belong with the Typst project.
