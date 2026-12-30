@@ -9,6 +9,7 @@
 //  ---------------------------------------------------------------------------
 //
 //  © 2025-2026 1024jp
+//  Modified by jo95017 in 2026 for TypstCot: added the Typst grammar.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -139,6 +140,10 @@ struct LicenseItem {
         Self(name: "tree-sitter-typescript",
              url: "https://github.com/tree-sitter/tree-sitter-typescript",
              copyright: "© 2017 Max Brunsfeld",
+             license: .mit),
+        Self(name: "tree-sitter-typst",
+             url: "https://github.com/uben0/tree-sitter-typst",
+             copyright: "© 2023 Gerbais-Nief Eddie",
              license: .mit),
         Self(name: "Yams",
              url: "https://github.com/jpsim/Yams",

@@ -1,0 +1,126 @@
+name: Merge new CotEditor release
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: sync-upstream
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      needed: ${{ steps.find.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look for a new stable release
+        id: find
+        run: |
+          set -euo pipefail
+          tag="$(gh release view --repo coteditor/CotEditor --json tagName --jq .tagName)"
+          [[ "$tag" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Unexpected tag: $tag" >&2; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          git fetch --quiet https://github.com/coteditor/CotEditor.git "refs/tags/$tag:refs/tags/$tag"
+          if git merge-base --is-ancestor "$tag" HEAD; then
+            echo "Already up to date with CotEditor $tag."
+            exit 0
+          fi
+          # Don't retry a release that is already waiting for a person, unless asked to.
+          open="$(gh issue list --state open --limit 200 --json title \
+            --jq "[.[] | select(.title == \"Could not merge CotEditor $tag\")] | length")"
+          if [[ "$open" != 0 && "$GITHUB_EVENT_NAME" == schedule ]]; then
+            echo "CotEditor $tag already has an open issue."
+            exit 0
+          fi
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+      - name: Merge it
+        if: steps.find.outputs.needed
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c sync
+          TypstCot/merge-upstream.sh "$TAG"
+          git bundle create merge.bundle origin/main..sync
+      - if: steps.find.outputs.needed
+        uses: actions/upload-artifact@v7
+        with:
+          name: merge
+          path: merge.bundle
+          retention-days: 7
+
+  test:
+    needs: merge
+    if: needs.merge.outputs.needed
+    uses: ./.github/workflows/test.yml
+    with:
+      merged: true
+
+  # The only job that holds the write key. It runs nothing from the merged code.
+  push:
+    needs: [merge, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: merge
+      - run: |
+          git fetch merge.bundle sync
+          git push origin FETCH_HEAD:refs/heads/main
+
+  release:
+    needs: push
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+
+  report:
+    needs: [merge, test, push, release]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue
+        env:
+          TAG: ${{ needs.merge.outputs.tag }}
+          PUSHED: ${{ needs.push.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [[ "$PUSHED" == success ]]; then
+            title="Could not prepare a release for CotEditor $TAG"
+            body="CotEditor $TAG was merged, but the draft release failed. After fixing it, run the \"Draft release\" workflow."
+          else
+            title="Could not merge CotEditor ${TAG:-(unknown version)}"
+            body="\`main\` was left unchanged. To merge by hand, fetch the tag and run \`TypstCot/merge-upstream.sh $TAG\`."
+          fi
+          open="$(gh issue list --state open --limit 200 --json title,number \
+            | TITLE="$title" jq -r '[.[] | select(.title == env.TITLE)][0].number // empty')"
+          if [[ -n "$open" ]]; then
+            gh issue comment "$open" --body "Failed again: $RUN"
+          else
+            gh issue create --title "$title" --body "$body"$'\n\n'"Log: $RUN"
+          fi

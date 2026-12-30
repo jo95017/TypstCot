@@ -1,0 +1,46 @@
+name: Draft release
+
+# Prepares a draft only. Publishing it is a manual step on the Releases page.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Use the newest Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - run: TypstCot/build-release.sh release
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          zip="$(ls release/TypstCot-*.zip)"
+          version="$(basename "$zip" .zip)"; version="${version#TypstCot-}"
+          count="$(gh release list --limit 200 --json tagName \
+            --jq "[.[] | select(.tagName | startswith(\"v$version-typst.\"))] | length")"
+          tag="v$version-typst.$((count + 1))"
+          cat > notes.md <<EOF
+          TypstCot is an unofficial fork of [CotEditor](https://coteditor.com) that adds support for Typst. This build is based on [CotEditor $version](https://github.com/coteditor/CotEditor/releases/tag/$version). It is not made or endorsed by the CotEditor project.
+
+          **Opening it the first time.** The app is not notarised by Apple, so macOS blocks it at first. Try to open it once, then go to System Settings > Privacy & Security and choose Open Anyway.
+
+          It has its own settings and can be installed alongside CotEditor. Needs macOS 26 or later.
+
+          SHA-256: \`$(shasum -a 256 "$zip" | cut -d' ' -f1)\`
+          EOF
+          gh release create "$tag" "$zip" --draft --target "$(git rev-parse HEAD)" \
+            --title "TypstCot $version" --notes-file notes.md

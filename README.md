@@ -72,11 +72,20 @@ Tree-sitter languages:
 
 ### Building this fork
 
-This branch is based on CotEditor **7.2.1**, the latest stable release, and needs
-Xcode 27.2 or later. Use the __ad-hoc build mode__ described under
+This branch follows CotEditor's latest stable release, not its betas. It needs
+the Xcode version listed under [Development Environment](#development-environment).
+Use the __ad-hoc build mode__ described under
 [How to Build](#how-to-build) below so signing/entitlements don't get in the way
 of a local run. The Tree-sitter grammar is fetched automatically as a Swift
 package dependency.
+
+### Updates and releases
+
+- A daily [workflow](.github/workflows/sync-upstream.yml) merges each new stable
+  CotEditor release, once the tests pass, and prepares a draft release here. If
+  the merge or a test fails, `main` stays as it is and an issue is opened.
+- `TypstCot/build-release.sh <folder>` makes the same build locally. It is named
+  TypstCot, with its own app ID and settings, so it can sit alongside CotEditor.
 
 ### Credits and licensing
 
@@ -86,14 +95,15 @@ package dependency.
 - The Typst additions are © 2026 jo95017, under the same __Apache License,
   Version 2.0__ as CotEditor's source code (see [License](#license) below).
 - Changes to CotEditor's own files: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `Package.resolved`, `CotEditor/Resources/SyntaxMap.json` and, in
+  `.github`, `Package.resolved`, `CotEditor/Resources/SyntaxMap.json`,
+  `CotEditor/Sources/Models/LicenseItem.swift` and, in
   `Packages/Syntax`, `Package.swift`, `TreeSitterSyntax.swift`,
   `TreeSitterSyntax+Outline.swift` and `TreeSitterSampleHighlightTests.swift`.
 - CotEditor's image resources are unchanged and remain under their own
   non-commercial, no-derivatives licence.
-- A build of this fork still carries CotEditor's name and icon. The Apache
-  License does not grant rights to the name, so please don't distribute builds
-  as if they were the official app.
+- A build made in Xcode still carries CotEditor's name and icon. The Apache
+  License does not grant rights to the name, so please don't distribute those;
+  use `TypstCot/build-release.sh`, which removes both.
 
 
 ## Design Philosophy
