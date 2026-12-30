@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds an ad-hoc signed TypstCot.app and zips it with the licence.
+# sign-release.sh turns the result into a signed, notarised release.
 # Usage: TypstCot/build-release.sh <output directory>
 set -euo pipefail
 

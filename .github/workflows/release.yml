@@ -28,13 +28,57 @@ jobs:
       - run: TypstCot/build-release.sh release
       - uses: actions/upload-artifact@v7
         with:
+          name: unsigned
+          path: release/TypstCot-*.zip
+          retention-days: 7
+
+  # Kept apart from the build, which runs third-party code, as this holds the certificate.
+  # Its secrets belong to the "release" environment, which only main can use.
+  sign:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 150
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Prepare the certificate
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+        run: python3 -I TypstCot/import-certificate.py "$RUNNER_TEMP/signing"
+      - name: Sign and notarise
+        env:
+          NOTARY_KEY_FILE: ${{ runner.temp }}/signing/notary.p8
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          set -euo pipefail
+          SIGN_IDENTITY="$(security find-identity -v -p codesigning "$RUNNER_TEMP/signing/signing.keychain-db" \
+            | awk '/Developer ID Application/ { print $2; exit }')"
+          export SIGN_IDENTITY
+          TypstCot/sign-release.sh "$RUNNER_TEMP"/unsigned/TypstCot-*.zip release
+      - name: Remove the certificate
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing/signing.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/signing"
+      - uses: actions/upload-artifact@v7
+        with:
           name: release
           path: release/TypstCot-*.zip
           retention-days: 7
 
-  # Kept apart from the build, which runs third-party code, as this can write to the repository.
+  # Kept apart from both, as this can write to the repository.
   draft:
-    needs: build
+    needs: sign
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,7 +103,7 @@ jobs:
           cat > notes.md <<EOF
           TypstCot is an unofficial fork of [CotEditor](https://coteditor.com) that adds support for Typst. This build is based on [CotEditor $version](https://github.com/coteditor/CotEditor/releases/tag/$version). It is not made or endorsed by the CotEditor project.
 
-          **Opening it the first time.** The app is not notarised by Apple, so macOS blocks it at first. Try to open it once, then go to System Settings > Privacy & Security and choose Open Anyway.
+          The app is signed and has been notarised by Apple. To install it, unzip the download and drag TypstCot to Applications.
 
           It has its own settings and can be installed alongside CotEditor. Needs macOS 26 or later.
 

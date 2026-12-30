@@ -84,14 +84,14 @@ package dependency.
 - A daily [workflow](.github/workflows/sync-upstream.yml) merges each new stable
   CotEditor release, once the tests pass, and prepares a draft release here. If
   the merge or a test fails, `main` stays as it is and an issue is opened.
-- `TypstCot/build-release.sh <folder>` makes the same build locally. It is named
+- Releases are signed and notarised, so macOS opens them without a warning.
+- `TypstCot/build-release.sh <folder>` makes the same build locally, unsigned. It is named
   TypstCot, with its own app ID and settings, so it can sit alongside CotEditor.
 
 ### Known limits
 
 - "Keep a copy in iCloud" in the settings reports that iCloud Drive is not
-  available. It needs an iCloud entitlement, which Apple grants only to apps
-  signed through a paid developer account.
+  available. It needs an iCloud entitlement, which TypstCot doesn't have.
 
 ### Credits and licensing
 
