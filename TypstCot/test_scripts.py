@@ -239,6 +239,33 @@ class FileNames(unittest.TestCase):
                 result = subprocess.run([HERE / script, name, "x"], env=environment, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 2, (script, name, result.stderr))
 
+    def draft(self, version, *expected):
+        """Runs create-draft.sh with a stand-in for gh that prints its arguments."""
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        (folder / "gh").write_text('#!/bin/sh\n[ "$2" = list ] && echo 0 || echo "$@"\n')
+        (folder / "gh").chmod(0o755)
+        archive = folder / f"TypstCot-{version}.zip"
+        archive.touch()
+        environment = {**os.environ, "PATH": f"{folder}:{os.environ['PATH']}", "GH_REPO": "x/x"}
+        return subprocess.run([HERE / "create-draft.sh", archive, "abc", *expected],
+                              env=environment, capture_output=True, text=True)
+
+    def test_only_a_beta_draft_is_marked_as_a_rehearsal(self):
+        beta = self.draft("1.1-beta.2", "1.1-beta.2").stdout
+        self.assertIn("create rehearsal-1.1-beta.2.1 ", beta)
+        self.assertIn("--draft", beta)
+        self.assertIn("--title REHEARSAL, do not publish: TypstCot 1.1-beta.2 --prerelease", beta)
+        for expected in (["1.1"], [""], []):
+            stable = self.draft("1.1", *expected).stdout
+            self.assertIn("create v1.1-typst.1 ", stable)
+            self.assertIn("--draft", stable)
+            self.assertNotIn("REHEARSAL", stable)
+
+    def test_draft_refuses_an_app_of_another_version(self):
+        result = self.draft("1.1", "1.1-beta.2")
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+
 
 if __name__ == "__main__":
     unittest.main()

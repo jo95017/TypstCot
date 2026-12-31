@@ -8,6 +8,9 @@ on:
       sha:
         type: string
         required: true
+      tag:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -97,4 +100,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SHA: ${{ inputs.sha || github.sha }}
-        run: TypstCot/create-draft.sh "$RUNNER_TEMP"/release/TypstCot-*.zip "$SHA"
+          TAG: ${{ inputs.tag }}
+        run: TypstCot/create-draft.sh "$RUNNER_TEMP"/release/TypstCot-*.zip "$SHA" "$TAG"

@@ -119,6 +119,7 @@ jobs:
     secrets: inherit
     with:
       sha: ${{ needs.merge.outputs.sha }}
+      tag: ${{ needs.merge.outputs.tag }}
 
   report:
     needs: [merge, test, push, release]

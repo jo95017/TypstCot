@@ -79,5 +79,5 @@ checkout sign "$commit"
 SIGN_IDENTITY="$identity" NOTARY_PROFILE="$notary_profile" \
     TypstCot/sign-release.sh "$work"/unsigned/TypstCot-*.zip "$work/signed"
 confirm "The app is signed and notarised. Create a draft release on GitHub?"
-GH_REPO="$repository_name" TypstCot/create-draft.sh "$work"/signed/TypstCot-*.zip "$commit"
+GH_REPO="$repository_name" TypstCot/create-draft.sh "$work"/signed/TypstCot-*.zip "$commit" "$tag"
 cd "$repository"

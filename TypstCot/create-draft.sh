@@ -1,6 +1,6 @@
 #!/bin/bash
 # Creates a draft release on GitHub from a signed zip. Publishing it is a manual step.
-# Usage: TypstCot/create-draft.sh <TypstCot-x.y.z.zip> <commit>     (needs GH_REPO)
+# Usage: TypstCot/create-draft.sh <TypstCot-x.y.z.zip> <commit> [CotEditor tag]     (needs GH_REPO)
 set -euo pipefail
 
 zip="$1"
@@ -8,6 +8,11 @@ commit="$2"
 : "${GH_REPO:?}"
 [[ "$(basename "$zip")" =~ ^TypstCot-([0-9]+(\.[0-9]+)+(-[a-z0-9.]+)?)\.zip$ ]] || { echo "Unexpected file name: $zip" >&2; exit 2; }
 version="${BASH_REMATCH[1]}"
+
+# The version comes from the built app. It must be the release that was asked for, or a beta
+# that calls itself stable would lose its warning below.
+expected="${3:-$version}"
+[[ "$version" == "$expected" ]] || { echo "The app is version $version, not $expected." >&2; exit 1; }
 
 # Only stable versions are for publishing. A beta comes from a rehearsal of the workflow.
 prefix="v$version-typst."
