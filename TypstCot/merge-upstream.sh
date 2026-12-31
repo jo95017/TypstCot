@@ -17,10 +17,10 @@ cd "$(git rev-parse --show-toplevel)"
 git merge --no-ff --no-commit "refs/tags/$tag" || true
 git rev-parse -q --verify MERGE_HEAD > /dev/null || { echo "The merge did not start." >&2; exit 1; }
 
-# This fork's own GitHub setup always wins: upstream's workflows and forms are for upstream.
+# This fork's own GitHub setup and README always win: upstream's are for upstream.
 git rm -rq --cached --ignore-unmatch .github
 rm -rf .github
-git checkout HEAD -- .github
+git checkout HEAD -- .github README.md
 
 # The version pins conflict every time: take upstream's, plus the Typst grammar.
 pins="CotEditor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"

@@ -34,11 +34,11 @@ class MergeUpstream(unittest.TestCase):
         self.repo = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.repo)
         self.git("init", "-q", "-b", "main")
-        self.commit("1.0", {"README.md": "CotEditor\n\nRequires 1\n", "app.swift": "one\n",
+        self.commit("1.0", {"README.md": "CotEditor\n\nRequires 1\n", "app.swift": "one\n", "shared.swift": "one\n",
                             PINS: pins(yams="1"), ".github/workflows/test.yml": "upstream 1\n"})
         self.git("tag", "1.0")
         self.git("branch", "upstream")
-        self.commit("fork", {"README.md": "TypstCot\n\nRequires 1\n",
+        self.commit("fork", {"README.md": "TypstCot\n", "shared.swift": "ours\n",
                              PINS: pins(yams="1", tree_sitter_typst="9"),
                              ".github/workflows/test.yml": "fork\n"})
 
@@ -71,14 +71,14 @@ class MergeUpstream(unittest.TestCase):
         return (self.repo / name).read_text()
 
     def test_clean_merge(self):
-        self.release("1.1", {"app.swift": "two\n", PINS: pins(yams="2", zeta="1"),
+        self.release("1.1", {"app.swift": "two\n", "README.md": "CotEditor\n\nRequires 2\n", PINS: pins(yams="2", zeta="1"),
                              ".github/workflows/test.yml": "upstream 2\n",
                              ".github/workflows/extra.yml": "upstream only\n"})
         result = self.merge("1.1")
         self.assertEqual(result.returncode, 0, result.stderr)
 
         self.assertEqual(self.read("app.swift"), "two\n")
-        self.assertTrue(self.read("README.md").startswith("TypstCot"))
+        self.assertEqual(self.read("README.md"), "TypstCot\n")
         self.git("merge-base", "--is-ancestor", "1.1", "HEAD")
         self.assertEqual(self.git("status", "--porcelain"), "")
         # upstream's versions, with the Typst grammar kept
@@ -89,11 +89,11 @@ class MergeUpstream(unittest.TestCase):
         self.assertFalse((self.repo / ".github/workflows/extra.yml").exists())
 
     def test_conflict_stops_without_committing(self):
-        self.release("1.1", {"README.md": "CotEditor Pro\n\nRequires 1\n"})
+        self.release("1.1", {"shared.swift": "theirs\n"})
         before = self.git("rev-parse", "HEAD")
         result = self.merge("1.1")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("README.md", result.stderr)
+        self.assertIn("shared.swift", result.stderr)
         self.assertNotIn("Package.resolved", result.stderr)
         self.assertEqual(self.git("rev-parse", "HEAD"), before)
 
@@ -342,6 +342,7 @@ BREAKAGES = [
     ("push-merge.sh", '!= "$commit"', '== "nothing"'),
     ("push-merge.sh", "-- .github TypstCot", "-- TypstCot"),
     ("merge-upstream.sh", "|| beta=''", "|| true"),
+    ("merge-upstream.sh", "-- .github README.md", "-- .github"),
     ("create-draft.sh", '"$version" == "$expected"', "1 == 1"),
     ("create-draft.sh", '"$version" == *-*', "1 == 2"),
     ("release-entitlements.py", "if certificate.upper() not in", "if None in"),
