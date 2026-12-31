@@ -54,10 +54,10 @@ class MergeUpstream(unittest.TestCase):
         self.git("tag", tag)
         self.git("switch", "-q", "main")
 
-    def merge(self, tag):
+    def merge(self, *arguments):
         environment = {**os.environ, "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.org",
                        "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.org"}
-        return subprocess.run([HERE / "merge-upstream.sh", tag], cwd=self.repo, env=environment,
+        return subprocess.run([HERE / "merge-upstream.sh", *arguments], cwd=self.repo, env=environment,
                               capture_output=True, text=True)
 
     def read(self, name):
@@ -96,6 +96,63 @@ class MergeUpstream(unittest.TestCase):
         for tag in ("1.1-beta", "main", "--help", "1.1;id", ""):
             self.assertEqual(self.merge(tag).returncode, 2, tag)
         self.assertEqual(self.git("rev-parse", "HEAD"), before)
+
+    def test_rehearsal_accepts_a_beta_only_when_asked(self):
+        self.release("1.1-beta.2", {"app.swift": "beta\n"})
+        self.assertEqual(self.merge("1.1-beta.2").returncode, 2)
+        self.assertEqual(self.merge("main", "--rehearsal").returncode, 2)
+        self.assertEqual(self.merge("1.1-beta.2", "--rehearsal").returncode, 0)
+        self.assertEqual(self.read("app.swift"), "beta\n")
+
+    def prepare_push(self, tag, files):
+        """Leaves main checked out, with a tested merge of the tag in merge.bundle."""
+        self.origin = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.origin)
+        self.git("init", "-q", "--bare", "-b", "main", str(self.origin))
+        self.git("remote", "add", "origin", str(self.origin))
+        self.git("push", "-q", "-u", "origin", "main")
+        self.release(tag, files)
+        self.git("switch", "-q", "-c", "sync")
+        self.assertEqual(self.merge(tag, "--rehearsal").returncode, 0)
+        self.merged = self.git("rev-parse", "HEAD")
+        self.before = self.git("rev-parse", "main")
+
+    def push(self, tag, commit=None):
+        self.git("bundle", "create", str(self.origin / "merge.bundle"), "origin/main..sync")
+        self.git("switch", "-q", "main")
+        return subprocess.run([HERE / "push-merge.sh", self.origin / "merge.bundle", commit or self.merged, tag],
+                              cwd=self.repo, capture_output=True, text=True)
+
+    def pushed(self):
+        lines = self.git("ls-remote", "--heads", "origin").splitlines()
+        return {name.removeprefix("refs/heads/"): commit for commit, name in (line.split() for line in lines)}
+
+    def test_stable_release_goes_to_main(self):
+        self.prepare_push("1.1", {"app.swift": "two\n"})
+        result = self.push("1.1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.pushed(), {"main": self.merged})
+
+    def test_beta_never_goes_to_main(self):
+        self.prepare_push("1.1-beta.2", {"app.swift": "beta\n"})
+        result = self.push("1.1-beta.2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.pushed(), {"main": self.before, "rehearsal": self.merged})
+
+    def test_push_refuses_a_swapped_commit_or_odd_tag(self):
+        self.prepare_push("1.1", {"app.swift": "two\n"})
+        self.commit("swapped after testing", {"app.swift": "evil\n"})
+        self.assertEqual(self.push("1.1").returncode, 1)
+        for tag in ("main", "", "1.1-", "1.1 beta"):
+            self.git("switch", "-q", "main")
+            self.assertEqual(self.push(tag).returncode, 2, tag)
+        self.assertEqual(self.pushed(), {"main": self.before})
+
+    def test_push_refuses_changes_to_the_automation(self):
+        self.prepare_push("1.1", {"app.swift": "two\n"})
+        self.commit("sneaky", {".github/workflows/test.yml": "changed\n"})
+        self.assertEqual(self.push("1.1", self.git("rev-parse", "HEAD")).returncode, 1)
+        self.assertEqual(self.pushed(), {"main": self.before})
 
     def test_unknown_tag_fails(self):
         self.assertNotEqual(self.merge("9.9").returncode, 0)
@@ -177,7 +234,7 @@ class FileNames(unittest.TestCase):
 
     def test_release_scripts_refuse_unexpected_names(self):
         environment = {**os.environ, "SIGN_IDENTITY": "x", "NOTARY_PROFILE": "x", "GH_REPO": "x/x"}
-        for name in ("TypstCot.zip", "TypstCot-7.2.1-beta.zip", "Other-7.2.1.zip", "TypstCot-$(id).zip"):
+        for name in ("TypstCot.zip", "TypstCot-7.2.1-.zip", "TypstCot-7.2.1-beta/x.zip", "Other-7.2.1.zip", "TypstCot-$(id).zip"):
             for script in ("sign-release.sh", "create-draft.sh"):
                 result = subprocess.run([HERE / script, name, "x"], env=environment, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 2, (script, name, result.stderr))

@@ -13,7 +13,7 @@ set -euo pipefail
 
 input="$1"
 name="$(basename "$input")"
-[[ "$name" =~ ^TypstCot-[0-9]+(\.[0-9]+)+\.zip$ ]] || { echo "Unexpected file name: $name" >&2; exit 2; }
+[[ "$name" =~ ^TypstCot-[0-9]+(\.[0-9]+)+(-[a-z0-9.]+)?\.zip$ ]] || { echo "Unexpected file name: $name" >&2; exit 2; }
 : "${SIGN_IDENTITY:?}"
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
     notary=(--keychain-profile "$NOTARY_PROFILE")

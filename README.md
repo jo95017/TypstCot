@@ -90,6 +90,8 @@ package dependency.
 - `TypstCot/release-from-mac.sh` does the whole update and draft release on a Mac,
   for when GitHub has no machine with the right Xcode free. It asks before it
   pushes or creates anything.
+- To rehearse the whole update with a CotEditor beta, run the workflow by hand and
+  give it the beta's version. It pushes to a `rehearsal` branch, never to `main`.
 - `python3 TypstCot/test_scripts.py` tests these scripts.
 
 ### Known limits

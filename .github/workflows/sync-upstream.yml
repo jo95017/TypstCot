@@ -4,6 +4,13 @@ on:
   schedule:
     - cron: "23 5 * * *"
   workflow_dispatch:
+    inputs:
+      rehearse:
+        description: >-
+          Rehearse with a CotEditor beta, such as 7.3.0-beta.3. Runs everything, but pushes to
+          a "rehearsal" branch instead of main. Leave empty for a normal update.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -32,10 +39,17 @@ jobs:
           persist-credentials: false
       - name: Look for a new stable release
         id: find
+        env:
+          REHEARSE: ${{ inputs.rehearse }}
         run: |
           set -euo pipefail
-          tag="$(gh release view --repo coteditor/CotEditor --json tagName --jq .tagName)"
-          [[ "$tag" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Unexpected tag: $tag" >&2; exit 1; }
+          if [[ -n "$REHEARSE" ]]; then
+            tag="$REHEARSE"
+            [[ "$tag" =~ ^[0-9]+(\.[0-9]+)+-[a-z0-9.]+$ ]] || { echo "Only a beta can be rehearsed." >&2; exit 1; }
+          else
+            tag="$(gh release view --repo coteditor/CotEditor --json tagName --jq .tagName)"
+            [[ "$tag" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Unexpected tag: $tag" >&2; exit 1; }
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           git fetch --quiet https://github.com/coteditor/CotEditor.git "refs/tags/$tag:refs/tags/$tag"
           if git merge-base --is-ancestor "$tag" HEAD; then
@@ -55,11 +69,12 @@ jobs:
         if: steps.find.outputs.needed
         env:
           TAG: ${{ steps.find.outputs.tag }}
+          REHEARSE: ${{ inputs.rehearse }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c sync
-          TypstCot/merge-upstream.sh "$TAG"
+          TypstCot/merge-upstream.sh "$TAG" ${REHEARSE:+--rehearsal}
           git bundle create merge.bundle origin/main..sync
           echo "sha=$(git rev-parse sync)" >> "$GITHUB_OUTPUT"
       - if: steps.find.outputs.needed
@@ -93,12 +108,8 @@ jobs:
           ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
       - env:
           SHA: ${{ needs.merge.outputs.sha }}
-        run: |
-          set -euo pipefail
-          git fetch "$RUNNER_TEMP/merge/merge.bundle" sync
-          [[ -n "$SHA" && "$(git rev-parse FETCH_HEAD)" == "$SHA" ]] || { echo "Not the tested merge." >&2; exit 1; }
-          git diff --quiet origin/main "$SHA" -- .github TypstCot || { echo "The merge changes this fork's automation." >&2; exit 1; }
-          git push origin "$SHA:refs/heads/main"
+          TAG: ${{ needs.merge.outputs.tag }}
+        run: TypstCot/push-merge.sh "$RUNNER_TEMP/merge/merge.bundle" "$SHA" "$TAG"
 
   release:
     needs: [merge, push]
@@ -111,7 +122,7 @@ jobs:
 
   report:
     needs: [merge, test, push, release]
-    if: failure()
+    if: failure() && !inputs.rehearse
     runs-on: ubuntu-latest
     permissions:
       actions: read

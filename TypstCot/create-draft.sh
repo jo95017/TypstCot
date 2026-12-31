@@ -6,14 +6,24 @@ set -euo pipefail
 zip="$1"
 commit="$2"
 : "${GH_REPO:?}"
-[[ "$(basename "$zip")" =~ ^TypstCot-([0-9]+(\.[0-9]+)+)\.zip$ ]] || { echo "Unexpected file name: $zip" >&2; exit 2; }
+[[ "$(basename "$zip")" =~ ^TypstCot-([0-9]+(\.[0-9]+)+(-[a-z0-9.]+)?)\.zip$ ]] || { echo "Unexpected file name: $zip" >&2; exit 2; }
 version="${BASH_REMATCH[1]}"
 
-count="$(gh release list --limit 200 --json tagName \
-    --jq "[.[] | select(.tagName | startswith(\"v$version-typst.\"))] | length")"
-tag="v$version-typst.$((count + 1))"
+# Only stable versions are for publishing. A beta comes from a rehearsal of the workflow.
+prefix="v$version-typst."
+title="TypstCot $version"
+options=()
+if [[ "$version" == *-* ]]; then
+    prefix="rehearsal-$version."
+    title="REHEARSAL, do not publish: TypstCot $version"
+    options=(--prerelease)
+fi
 
-gh release create "$tag" "$zip" --draft --target "$commit" --title "TypstCot $version" --notes-file - <<NOTES
+count="$(gh release list --limit 200 --json tagName \
+    --jq "[.[] | select(.tagName | startswith(\"$prefix\"))] | length")"
+tag="$prefix$((count + 1))"
+
+gh release create "$tag" "$zip" --draft --target "$commit" --title "$title" ${options[@]+"${options[@]}"} --notes-file - <<NOTES
 TypstCot is an unofficial fork of [CotEditor](https://coteditor.com) that adds support for Typst. This build is based on [CotEditor $version](https://github.com/coteditor/CotEditor/releases/tag/$version). It is not made or endorsed by the CotEditor project.
 
 The app is signed and has been notarised by Apple. To install it, unzip the download and drag TypstCot to Applications.

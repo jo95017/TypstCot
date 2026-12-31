@@ -1,11 +1,14 @@
 #!/bin/bash
 # Merges a CotEditor release tag into the current branch.
 # Usage: TypstCot/merge-upstream.sh 7.2.1   (needs a clean tree with the tag already fetched)
+# Add --rehearsal to allow a beta, for a merge that will not go to main.
 # Exits non-zero, listing the files, if a conflict needs a person.
 set -euo pipefail
 
 tag="$1"
-if [[ ! "$tag" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+beta='(-[a-z0-9.]+)?'
+[[ "${2:-}" == --rehearsal ]] || beta=''
+if [[ ! "$tag" =~ ^[0-9]+(\.[0-9]+)+$beta$ ]]; then
     echo "Not a stable release tag: $tag" >&2
     exit 2
 fi
