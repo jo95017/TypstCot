@@ -4,6 +4,12 @@ TypstCot is an unofficial fork of [CotEditor](https://github.com/coteditor/CotEd
 
 CotEditor is the work of 1024jp and its contributors, and all credit for the editor belongs to them. If you don't need Typst, please use [the original](https://coteditor.com).
 
+Install it with [Homebrew](https://brew.sh) as below, or [download it](https://github.com/jo95017/TypstCot/releases/latest) and drag it to Applications:
+
+```
+brew install --cask jo95017/tap/typstcot
+```
+
 The fork exists because CotEditor [does not accept new tree-sitter-based syntaxes](https://github.com/coteditor/CotEditor/blob/main/CONTRIBUTING.md#adding-a-new-built-in-syntax), owing to their maintenance cost, and its maintainer considers it [too early to build in Typst](https://github.com/coteditor/CotEditor/issues/2146). That is their decision to make, so please don't ask them to support this fork.
 
 - __Wrong highlighting, outline or completion in `.typ` files__: [report it here](https://github.com/jo95017/TypstCot/issues), not to CotEditor.
@@ -85,6 +91,8 @@ package dependency.
   CotEditor release, once the tests pass, and prepares a draft release here. If
   the merge or a test fails, `main` stays as it is and an issue is opened.
 - Releases are signed and notarised, so macOS opens them without a warning.
+- Publishing a release also updates the [Homebrew tap](https://github.com/jo95017/homebrew-tap).
+  If that fails, run its [workflow](.github/workflows/update-tap.yml) by hand.
 - `TypstCot/build-release.sh <folder>` makes the same build locally, unsigned. It is named
   TypstCot, with its own app ID and settings, so it can sit alongside CotEditor.
 - `TypstCot/release-from-mac.sh` does the whole update and draft release on a Mac,

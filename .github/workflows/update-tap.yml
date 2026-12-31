@@ -1,0 +1,43 @@
+name: Update Homebrew tap
+
+# Runs when a release is published. Run it by hand to try again after a failure.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-tap
+
+jobs:
+  update:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: TypstCot
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: jo95017/homebrew-tap
+          path: tap
+          ssh-key: ${{ secrets.TAP_DEPLOY_KEY }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          summary="$(TypstCot/update-cask.sh tap/Casks/typstcot.rb)"
+          cd tap
+          if git diff --quiet; then
+            echo "The tap already has $summary."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --message "Update to $summary"
+          git push

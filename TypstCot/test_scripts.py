@@ -266,6 +266,31 @@ class FileNames(unittest.TestCase):
         result = self.draft("1.1", "1.1-beta.2")
         self.assertEqual((result.returncode, result.stdout), (1, ""))
 
+    CASK = 'cask "typstcot" do\n  version "1.0,1"\n  sha256 "old"\n\n  name "TypstCot"\nend\n'
+
+    def update_cask(self, tag, digest, cask=CASK):
+        """Runs update-cask.sh with a stand-in for gh that describes one release."""
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        assets = [{"name": "other.zip", "digest": "sha256:" + "b" * 64}, {"name": "TypstCot-1.1.zip", "digest": digest}]
+        (folder / "release.json").write_text(json.dumps({"tagName": tag, "assets": assets}))
+        (folder / "gh").write_text(f'#!/bin/sh\ncat "{folder}/release.json"\n')
+        (folder / "gh").chmod(0o755)
+        (folder / "typstcot.rb").write_text(cask)
+        environment = {**os.environ, "PATH": f"{folder}:{os.environ['PATH']}", "GH_REPO": "x/x"}
+        result = subprocess.run([HERE / "update-cask.sh", folder / "typstcot.rb"], env=environment, capture_output=True, text=True)
+        return result.returncode, (folder / "typstcot.rb").read_text()
+
+    def test_cask_gets_the_new_version_and_checksum(self):
+        expected = self.CASK.replace("1.0,1", "1.1,2").replace("old", "a" * 64)
+        self.assertEqual(self.update_cask("v1.1-typst.2", "sha256:" + "a" * 64), (0, expected))
+
+    def test_cask_is_left_alone_when_anything_is_odd(self):
+        good = "sha256:" + "a" * 64
+        for tag, digest in (("rehearsal-1.1-beta.2.1", good), ("v1.2-typst.1", good), ("v1.1-typst.1", None), ("v1.1-typst.1", "sha256:x")):
+            self.assertEqual(self.update_cask(tag, digest), (1, self.CASK), (tag, digest))
+        self.assertEqual(self.update_cask("v1.1-typst.1", good, "cask\n"), (1, "cask\n"))
+
 
 if __name__ == "__main__":
     unittest.main()
