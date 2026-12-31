@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Tests for the scripts in this folder. Run: python3 TypstCot/test_scripts.py"""
+"""Tests for the scripts in this folder. Run: python3 TypstCot/test_scripts.py
+
+Add --breakages to check the tests themselves: it breaks a copy of each safeguard below
+and expects a test to fail. Do that after changing a safeguard or its test.
+"""
 import json
 import os
 import plistlib
@@ -8,9 +12,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+STORYBOARDS = "CotEditor/Storyboards/Base.lproj"
 PINS = "CotEditor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 
 
@@ -224,7 +230,7 @@ class RenameApp(unittest.TestCase):
         menu = self.read("Resources/en.lproj/Main.strings")
         self.assertEqual(sorted(menu.values()),
                          ["About TypstCot", "Hide TypstCot", "Quit TypstCot", "TypstCot", "TypstCot"])
-        storyboard = (HERE.parent / "CotEditor/Storyboards/Base.lproj/Main.storyboard").read_text()
+        storyboard = (HERE.parent / f"{STORYBOARDS}/Main.storyboard").read_text()
         for key, title in menu.items():
             original = title.replace("TypstCot", "CotEditor")
             self.assertRegex(storyboard, f'title="{original}"[^>]* id="{key.removesuffix(".title")}"')
@@ -292,5 +298,46 @@ class FileNames(unittest.TestCase):
         self.assertEqual(self.update_cask("v1.1-typst.1", good, "cask\n"), (1, "cask\n"))
 
 
+# Each entry disables one safeguard: script, text to replace, replacement.
+BREAKAGES = [
+    ("push-merge.sh", "refs/heads/rehearsal", "refs/heads/main"),
+    ("push-merge.sh", '!= "$commit"', '== "nothing"'),
+    ("push-merge.sh", "-- .github TypstCot", "-- TypstCot"),
+    ("merge-upstream.sh", "|| beta=''", "|| true"),
+    ("create-draft.sh", '"$version" == "$expected"', "1 == 1"),
+    ("create-draft.sh", '"$version" == *-*', "1 == 2"),
+    ("update-cask.sh", "select(.name == $name) | ", ""),
+]
+
+
+def failures(script=None, old="", new=""):
+    """Runs the tests on a copy of this folder, with one change, and lists what failed."""
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "TypstCot"
+        shutil.copytree(HERE, copy)
+        shutil.copytree(HERE.parent / STORYBOARDS, Path(folder) / STORYBOARDS)
+        if script:
+            text = (copy / script).read_text()
+            if old not in text:
+                sys.exit(f"{script} no longer contains {old!r}. Update BREAKAGES.")
+            (copy / script).write_text(text.replace(old, new))
+        result = subprocess.run([sys.executable, copy / "test_scripts.py"], capture_output=True, text=True)
+        names = [line.split()[1] for line in result.stderr.splitlines() if line.startswith(("FAIL: ", "ERROR: "))]
+        return names or (["the tests did not run"] if result.returncode else [])
+
+
+def check_breakages():
+    # If an unbroken copy fails, a failure in a broken one proves nothing.
+    if broken := failures():
+        sys.exit(f"The unbroken copy fails, so nothing was checked: {', '.join(broken)}")
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda breakage: failures(*breakage), BREAKAGES))
+    for (script, old, _), names in zip(BREAKAGES, results):
+        print(f"{'caught' if names else 'MISSED'}  {script}: {old}  ({', '.join(names)})")
+    sys.exit(0 if all(results) else "Some breakages were not caught.")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--breakages"]:
+        check_breakages()
     unittest.main()

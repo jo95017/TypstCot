@@ -100,7 +100,10 @@ package dependency.
   pushes or creates anything.
 - To rehearse the whole update with a CotEditor beta, run the workflow by hand and
   give it the beta's version. It pushes to a `rehearsal` branch, never to `main`.
-- `python3 TypstCot/test_scripts.py` tests these scripts.
+- Don't push to `main` while an update is running, or the update fails at its push
+  step and has to be run again.
+- `python3 TypstCot/test_scripts.py` tests these scripts. With `--breakages`, it checks
+  that those tests notice when a safeguard is removed.
 
 ### Known limits
 
