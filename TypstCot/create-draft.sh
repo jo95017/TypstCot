@@ -35,7 +35,5 @@ The app is signed and has been notarised by Apple. To install it, unzip the down
 
 It has its own settings and can be installed alongside CotEditor. Needs macOS 26 or later.
 
-**Known limit.** "Keep a copy in iCloud" in the settings doesn't work and says iCloud Drive is not available. It needs an Apple permission that this build doesn't have.
-
 SHA-256: \`$(shasum -a 256 "$zip" | cut -d' ' -f1)\`
 NOTES

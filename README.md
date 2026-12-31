@@ -90,7 +90,9 @@ package dependency.
 - A daily [workflow](.github/workflows/sync-upstream.yml) merges each new stable
   CotEditor release, once the tests pass, and prepares a draft release here. If
   the merge or a test fails, `main` stays as it is and an issue is opened.
-- Releases are signed and notarised, so macOS opens them without a warning.
+- Releases are signed and notarised, so macOS opens them without a warning. The signing
+  certificate and `TypstCot/TypstCot.provisionprofile`, which allows iCloud, belong
+  together: renewing the certificate needs a new profile too.
 - Publishing a release also updates the [Homebrew tap](https://github.com/jo95017/homebrew-tap).
   If that fails, run its [workflow](.github/workflows/update-tap.yml) by hand.
 - `TypstCot/build-release.sh <folder>` makes the same build locally, unsigned. It is named
@@ -104,11 +106,6 @@ package dependency.
   step and has to be run again.
 - `python3 TypstCot/test_scripts.py` tests these scripts. With `--breakages`, it checks
   that those tests notice when a safeguard is removed.
-
-### Known limits
-
-- "Keep a copy in iCloud" in the settings reports that iCloud Drive is not
-  available. It needs an iCloud entitlement, which TypstCot doesn't have.
 
 ### Credits and licensing
 

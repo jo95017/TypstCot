@@ -87,7 +87,7 @@ enum CloudSettingsError: LocalizedError {
     
     // MARK: Private Properties
     
-    private nonisolated static let ubiquityContainerIdentifier = "iCloud.com.coteditor.CotEditor"
+    private nonisolated static let ubiquityContainerIdentifier = "iCloud.io.github.jo95017.TypstCot"
     
     private let containerURL: URL?
     private let defaults: UserDefaults

@@ -4,6 +4,7 @@
 Add --breakages to check the tests themselves: it breaks a copy of each safeguard below
 and expects a test to fail. Do that after changing a safeguard or its test.
 """
+import hashlib
 import json
 import os
 import plistlib
@@ -174,7 +175,8 @@ class RenameApp(unittest.TestCase):
         self.write("Info.plist", {
             "CFBundleIdentifier": "com.coteditor.CotEditor", "CFBundleName": "CotEditor",
             "CFBundleIconName": "AppIcon", "NSHumanReadableCopyright": "© 1024jp",
-            "NSAppleEventsUsageDescription": "CotEditor needs your approval."})
+            "NSAppleEventsUsageDescription": "CotEditor needs your approval.",
+            "NSUbiquitousContainers": {"iCloud.com.coteditor.CotEditor": {"NSUbiquitousContainerName": "CotEditor"}}})
         self.write("Resources/fr.lproj/InfoPlist.strings", {
             "CFBundleName": "CotEditor", "CotEditor Theme": "Thème CotEditor"})
         # Xcode writes some of these in UTF-16 while still declaring UTF-8, which plistlib refuses
@@ -211,6 +213,8 @@ class RenameApp(unittest.TestCase):
         self.assertNotIn("CotEditor", info["NSAppleEventsUsageDescription"])
         self.assertIn("1024jp", info["NSHumanReadableCopyright"])
         self.assertNotIn("CFBundleIconName", info)
+        self.assertEqual(info["NSUbiquitousContainers"],
+                         {"iCloud.io.github.jo95017.TypstCot": {"NSUbiquitousContainerName": "TypstCot"}})
         self.assertTrue((self.contents / "Resources" / (info["CFBundleIconFile"] + ".icns")).exists())
 
         self.assertEqual(self.read("Resources/fr.lproj/InfoPlist.strings"),
@@ -234,6 +238,40 @@ class RenameApp(unittest.TestCase):
         for key, title in menu.items():
             original = title.replace("TypstCot", "CotEditor")
             self.assertRegex(storyboard, f'title="{original}"[^>]* id="{key.removesuffix(".title")}"')
+
+
+class ICloud(unittest.TestCase):
+
+    CONTAINER = "iCloud.io.github.jo95017.TypstCot"
+
+    def entitlements(self, certificate, container=CONTAINER):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        allowed = {f"com.apple.developer.{key}": [container] for key in
+                   ("icloud-container-identifiers", "ubiquity-container-identifiers")}
+        allowed |= {"com.apple.application-identifier": "TEAM.app", "com.apple.developer.team-identifier": "TEAM",
+                    "com.apple.developer.icloud-container-environment": "Production", "keychain-access-groups": ["TEAM.*"]}
+        (folder / "profile").write_bytes(plistlib.dumps({"DeveloperCertificates": [b"ours"], "Entitlements": allowed}))
+        (folder / "adhoc").write_bytes(plistlib.dumps({
+            "com.apple.security.app-sandbox": True, "com.apple.security.cs.disable-library-validation": True}))
+        result = subprocess.run([sys.executable, "-I", HERE / "release-entitlements.py", folder / "profile",
+                                 folder / "adhoc", hashlib.sha1(certificate).hexdigest(), folder / "output"],
+                                capture_output=True, text=True)
+        return plistlib.loads((folder / "output").read_bytes()) if result.returncode == 0 else result.stderr
+
+    def test_release_may_use_icloud(self):
+        self.assertEqual(self.entitlements(b"ours"), {
+            "com.apple.security.app-sandbox": True,
+            "com.apple.application-identifier": "TEAM.app",
+            "com.apple.developer.team-identifier": "TEAM",
+            "com.apple.developer.icloud-container-environment": "Production",
+            "com.apple.developer.icloud-container-identifiers": [self.CONTAINER],
+            "com.apple.developer.ubiquity-container-identifiers": [self.CONTAINER],
+            "com.apple.developer.icloud-services": ["CloudDocuments"]})
+
+    def test_refuses_a_profile_that_would_stop_the_app_opening(self):
+        self.assertIn("another certificate", self.entitlements(b"renewed"))
+        self.assertIn("doesn't allow", self.entitlements(b"ours", "iCloud.other"))
 
 
 class FileNames(unittest.TestCase):
@@ -306,6 +344,8 @@ BREAKAGES = [
     ("merge-upstream.sh", "|| beta=''", "|| true"),
     ("create-draft.sh", '"$version" == "$expected"', "1 == 1"),
     ("create-draft.sh", '"$version" == *-*', "1 == 2"),
+    ("release-entitlements.py", "if certificate.upper() not in", "if None in"),
+    ("release-entitlements.py", "!= [CONTAINER]", "== 0"),
     ("update-cask.sh", "select(.name == $name) | ", ""),
 ]
 

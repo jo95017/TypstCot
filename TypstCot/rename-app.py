@@ -33,6 +33,10 @@ def rename_info(info):
     info["NSHumanReadableCopyright"] += (
         "\n\nUnofficial fork of CotEditor.\nTypst support © 2026 jo95017")
     info["NSAppleEventsUsageDescription"] = info["NSAppleEventsUsageDescription"].replace("CotEditor", NAME)
+    # The matching name in the code is changed in CloudSettingsManager.swift.
+    container = info["NSUbiquitousContainers"].pop("iCloud.com.coteditor.CotEditor")
+    container["NSUbiquitousContainerName"] = NAME
+    info["NSUbiquitousContainers"][f"iCloud.{IDENTIFIER}"] = container
     # CotEditor's icon would pass this off as the original.
     for key in ("CFBundleIconFile", "CFBundleIconName"):
         info.pop(key, None)

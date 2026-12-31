@@ -2,7 +2,8 @@
 # Signs, notarises and staples a zip made by build-release.sh.
 # Usage: TypstCot/sign-release.sh <TypstCot-x.y.z.zip> <output directory>
 #
-# SIGN_IDENTITY names a "Developer ID Application" identity in the keychain.
+# SIGN_IDENTITY is the SHA-1 of a "Developer ID Application" identity in the keychain.
+# TypstCot.provisionprofile lets the app use iCloud, and belongs to that certificate.
 # For Apple's notary service, set either NOTARY_PROFILE, saved with
 # "xcrun notarytool store-credentials", or all three of NOTARY_KEY_FILE,
 # NOTARY_KEY_ID and NOTARY_ISSUER.
@@ -23,16 +24,18 @@ fi
 
 mkdir -p "$2"
 output="$(cd "$2" && pwd)"
-entitlements="$(cd "$(dirname "$0")/.." && pwd)/CotEditor/CotEditor-AdHoc.entitlements"
+here="$(cd "$(dirname "$0")" && pwd)"
+profile="$here/TypstCot.provisionprofile"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 ditto -x -k "$input" "$work"
 app="$work/TypstCot/TypstCot.app"
 
-# Only ad-hoc signed code needs library validation off.
-cp "$entitlements" "$work/release.entitlements"
-/usr/libexec/PlistBuddy -c 'Delete :com.apple.security.cs.disable-library-validation' "$work/release.entitlements"
+security cms -D -i "$profile" -o "$work/profile.plist"
+python3 -I "$here/release-entitlements.py" "$work/profile.plist" \
+    "$here/../CotEditor/CotEditor-AdHoc.entitlements" "$SIGN_IDENTITY" "$work/release.entitlements"
+cp "$profile" "$app/Contents/embedded.provisionprofile"
 codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" \
     --entitlements "$work/release.entitlements" "$app"
 codesign --verify --deep --strict "$app"
