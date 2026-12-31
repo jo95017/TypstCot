@@ -34,6 +34,7 @@ gh auth status > /dev/null
 repository="$PWD"
 work="$(mktemp -d)"
 cleanup() {
+    cd "$repository"
     for stage in merge test build sign; do
         git -C "$repository" worktree remove --force "$work/$stage" 2> /dev/null || true
     done
@@ -41,7 +42,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Gives a stage its own clean checkout, so that files left or changed by an earlier one are not used.
+# Gives a stage its own clean checkout, so that it doesn't pick up leftovers from an earlier one.
+# This is no defence against hostile code, which could also change the shared Git folder: see above.
 checkout() {
     git -C "$repository" worktree add --quiet --detach "$work/$1" "$2"
     cd "$work/$1"
